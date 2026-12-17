@@ -7,7 +7,8 @@ import {
   Select,
 } from '@mattermost/compass-ui';
 
-import { getSettings, setSettings, Settings } from '../client';
+import { getSettings, setSettings } from '../client';
+import type { Settings } from '../client';
 
 import './SettingsTab.css';
 
