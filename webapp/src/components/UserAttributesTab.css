@@ -1,0 +1,26 @@
+.CleanupManager-UserAttributes__title {
+  font-size: var(--font-size-300);
+  font-weight: var(--font-weight-semibold);
+  margin-bottom: var(--spacing-m);
+}
+
+.CleanupManager-UserAttributes__section {
+  margin-bottom: var(--spacing-l);
+}
+
+.CleanupManager-UserAttributes__field-form {
+  display: flex;
+  gap: var(--spacing-s);
+  margin-bottom: var(--spacing-m);
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+
+.CleanupManager-UserAttributes__editor {
+  margin-top: var(--spacing-m);
+}
+
+.CleanupManager-UserAttributes__error {
+  color: var(--error-text);
+  margin-bottom: var(--spacing-m);
+}
