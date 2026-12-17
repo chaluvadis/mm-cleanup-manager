@@ -1,0 +1,63 @@
+.CleanupManager-ChannelCleanup__title {
+  font-size: var(--font-size-300);
+  font-weight: var(--font-weight-semibold);
+  margin-bottom: var(--spacing-m);
+}
+
+.CleanupManager-ChannelCleanup__search {
+  margin-bottom: var(--spacing-m);
+}
+
+.CleanupManager-ChannelCleanup__filters {
+  display: flex;
+  gap: var(--spacing-s);
+  margin-bottom: var(--spacing-m);
+  flex-wrap: wrap;
+}
+
+.CleanupManager-ChannelCleanup__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.CleanupManager-ChannelCleanup__table th,
+.CleanupManager-ChannelCleanup__table td {
+  padding: var(--spacing-s);
+  text-align: left;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.CleanupManager-ChannelCleanup__row--selected {
+  background-color: rgba(var(--center-channel-color-rgb), 0.1);
+}
+
+.CleanupManager-ChannelCleanup__channel-name {
+  font-weight: var(--font-weight-semibold);
+}
+
+.CleanupManager-ChannelCleanup__channel-meta {
+  font-size: var(--font-size-100);
+  color: var(--channel-header-text-hover);
+}
+
+.CleanupManager-ChannelCleanup__bulk-actions {
+  margin-top: var(--spacing-m);
+}
+
+.CleanupManager-ChannelCleanup__results {
+  margin-top: var(--spacing-l);
+}
+
+.CleanupManager-ConfirmDialog {
+  padding: var(--spacing-l);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-m);
+  background: var(--center-channel-bg);
+  margin-top: var(--spacing-m);
+}
+
+.CleanupManager-ConfirmDialog__actions {
+  display: flex;
+  gap: var(--spacing-s);
+  margin-top: var(--spacing-m);
+}
