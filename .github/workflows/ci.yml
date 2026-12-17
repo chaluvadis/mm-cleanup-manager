@@ -30,14 +30,13 @@ jobs:
           go-version: "1.27.5"
           check-latest: true
 
-      - name: Set up Node and pnpm
+      - name: Set up Node
         uses: actions/setup-node@v4
         with:
           node-version: "26"
-          cache: "pnpm"
 
       - name: Install pnpm
-        run: corepack enable && corepack prepare pnpm@12.29.0 --activate
+        run: npm install -g pnpm@12.29.0
 
       - name: Clone Mattermost server source for Go dependencies
         run: |
