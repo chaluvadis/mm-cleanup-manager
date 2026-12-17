@@ -12,9 +12,17 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v3
-        with:
-          ref: ${{ github.ref }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          curl -sSL -H "Authorization: Bearer $GITHUB_TOKEN" \
+            "https://api.github.com/repos/${{ github.repository }}/zipball/${{ github.sha }}" \
+            -o /tmp/repo.zip
+          mkdir -p /tmp/repo-extract
+          unzip -q /tmp/repo.zip -d /tmp/repo-extract
+          EXTRACTED_DIR=$(ls /tmp/repo-extract/)
+          cp -r /tmp/repo-extract/"$EXTRACTED_DIR"/* .
+          rm -rf /tmp/repo.zip /tmp/repo-extract
 
       - name: Set up Go
         uses: actions/setup-go@v5
@@ -89,7 +97,17 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          curl -sSL -H "Authorization: Bearer $GITHUB_TOKEN" \
+            "https://api.github.com/repos/${{ github.repository }}/zipball/${{ github.sha }}" \
+            -o /tmp/repo.zip
+          mkdir -p /tmp/repo-extract
+          unzip -q /tmp/repo.zip -d /tmp/repo-extract
+          EXTRACTED_DIR=$(ls /tmp/repo-extract/)
+          cp -r /tmp/repo-extract/"$EXTRACTED_DIR"/* .
+          rm -rf /tmp/repo.zip /tmp/repo-extract
 
       - name: Download plugin artifact
         uses: actions/download-artifact@v4
