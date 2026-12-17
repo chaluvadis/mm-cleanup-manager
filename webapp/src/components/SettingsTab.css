@@ -1,0 +1,24 @@
+.CleanupManager-Settings__title {
+  font-size: var(--font-size-300);
+  font-weight: var(--font-weight-semibold);
+  margin-bottom: var(--spacing-m);
+}
+
+.CleanupManager-Settings__form {
+  max-width: 600px;
+}
+
+.CleanupManager-Settings__field {
+  margin-bottom: var(--spacing-m);
+}
+
+.CleanupManager-Settings__field label {
+  display: block;
+  margin-bottom: var(--spacing-xs);
+  font-weight: var(--font-weight-semibold);
+}
+
+.CleanupManager-Settings__error {
+  color: var(--error-text);
+  margin-bottom: var(--spacing-m);
+}
