@@ -31,17 +31,39 @@ jobs:
       - name: Install pnpm
         run: corepack enable && corepack prepare pnpm@12.29.0 --activate
 
-      - name: Run lint and type checks
-        run: make check-style
+      - name: Clone Mattermost server source for Go dependencies
+        run: |
+          git clone --depth 1 --branch v12.2.1 https://github.com/mattermost/server.git /tmp/mattermost-server
+          go mod edit -replace github.com/mattermost/mattermost/server/public=/tmp/mattermost-server/public
+          go mod tidy
 
-      - name: Run tests
-        run: make test
+      - name: Install webapp dependencies
+        run: cd webapp && pnpm install --frozen-lockfile
+
+      - name: Run Go lint
+        run: go vet ./...
+
+      - name: Run webapp lint
+        run: cd webapp && pnpm run lint
+
+      - name: Run webapp type check
+        run: cd webapp && pnpm run check-types
+
+      - name: Run Go tests
+        run: go test ./...
+
+      - name: Run webapp tests
+        run: cd webapp && pnpm run test
 
       - name: Run security audit
-        run: make audit
+        run: cd webapp && pnpm audit --prod
 
       - name: Build plugin package
-        run: make dist
+        run: |
+          go build -o server/plugin ./server/main.go
+          cd webapp && pnpm run build
+          mkdir -p dist
+          tar -czf dist/cleanup-manager-1.0.0.tar.gz plugin.json server/plugin webapp/dist/main.js
 
       - name: Upload plugin artifact
         uses: actions/upload-artifact@v4
@@ -50,7 +72,7 @@ jobs:
           path: dist/cleanup-manager-1.0.0.tar.gz
           retention-days: 30
 
-      - name: Upload build summary
+      - name: Upload build logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
