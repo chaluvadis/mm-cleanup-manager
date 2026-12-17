@@ -33,3 +33,4 @@ go.work.sum
 # .idea/
 # .vscode/
 node_modules/
+webapp/dist/
