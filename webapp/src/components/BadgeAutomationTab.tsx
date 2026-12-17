@@ -1,0 +1,232 @@
+import React, { useState, useCallback, useEffect } from 'react';
+import { useIntl, FormattedMessage } from 'react-intl';
+import {
+  Button,
+  Table,
+  Spinner,
+  ErrorMessage,
+  TextInput,
+  Select,
+  Switch,
+} from '@mattermost/compass-ui';
+
+import {
+  listRules,
+  createRule,
+  updateRule,
+  deleteRule,
+  enableRule,
+  disableRule,
+  listBadges,
+  listFields,
+  Rule,
+  Badge,
+  Field,
+} from '../client';
+
+import './BadgeAutomationTab.css';
+
+interface BadgeAutomationTabProps {
+  showToast: (message: string, type: 'success' | 'error') => void;
+}
+
+export function BadgeAutomationTab({ showToast }: BadgeAutomationTabProps) {
+  const intl = useIntl();
+  const [rules, setRules] = useState<Rule[]>([]);
+  const [badges, setBadges] = useState<Badge[]>([]);
+  const [fields, setFields] = useState<Field[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [newName, setNewName] = useState('');
+  const [newBadgeId, setNewBadgeId] = useState('');
+  const [newEnabled, setNewEnabled] = useState(true);
+  const [newConditions, setNewConditions] = useState<{ field_id: string; operator: string; value: string }[]>([]);
+
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [rulesResp, badgesResp, fieldsResp] = await Promise.all([
+        listRules(),
+        listBadges(),
+        listFields(),
+      ]);
+      setRules(rulesResp.rules || []);
+      setBadges(badgesResp.badges || []);
+      setFields(fieldsResp.fields || []);
+    } catch (err: any) {
+      setError(err.message || 'Failed to load data');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
+
+  const OPERATORS: Record<string, string[]> = {
+    text: ['equals', 'not_equals'],
+    select: ['is', 'is_not'],
+    boolean: ['is_true', 'is_false'],
+    date: ['on', 'before', 'after'],
+  };
+
+  const handleAddCondition = () => {
+    setNewConditions([...newConditions, { field_id: '', operator: '', value: '' }]);
+  };
+
+  const handleRemoveCondition = (index: number) => {
+    setNewConditions(newConditions.filter((_, i) => i !== index));
+  };
+
+  const handleCreateRule = async () => {
+    if (!newName || !newBadgeId || newConditions.length === 0) return;
+    try {
+      await createRule({ name: newName, enabled: newEnabled, badge_id: newBadgeId, conditions: newConditions });
+      setNewName('');
+      setNewBadgeId('');
+      setNewEnabled(true);
+      setNewConditions([]);
+      await loadData();
+      showToast('Rule created', 'success');
+    } catch (err: any) {
+      setError(err.message || 'Failed to create rule');
+    }
+  };
+
+  const handleToggleRule = async (rule: Rule) => {
+    try {
+      if (rule.enabled) {
+        await disableRule(rule.id);
+      } else {
+        await enableRule(rule.id);
+      }
+      await loadData();
+      showToast(`Rule ${rule.enabled ? 'disabled' : 'enabled'}`, 'success');
+    } catch (err: any) {
+      setError(err.message || 'Failed to toggle rule');
+    }
+  };
+
+  const handleDeleteRule = async (id: string) => {
+    try {
+      await deleteRule(id);
+      await loadData();
+      showToast('Rule deleted', 'success');
+    } catch (err: any) {
+      setError(err.message || 'Failed to delete rule');
+    }
+  };
+
+  return (
+    <div className="CleanupManager-BadgeAutomation">
+      <h2 className="CleanupManager-BadgeAutomation__title">
+        <FormattedMessage id="cleanup_manager.badge_automation.title" defaultMessage="Badge Automation" />
+      </h2>
+
+      {error && <ErrorMessage title="Error" message={error} />}
+
+      <div className="CleanupManager-BadgeAutomation__create">
+        <TextInput
+          label="Rule Name"
+          value={newName}
+          onChange={(e) => setNewName(e.target.value)}
+          placeholder="Rule name"
+        />
+        <Select
+          label="Badge"
+          value={newBadgeId}
+          onChange={(val) => setNewBadgeId(val || '')}
+          options={badges.map((b) => ({ value: b.id, text: b.name }))}
+        />
+        <Switch label="Enabled" checked={newEnabled} onChange={setNewEnabled} />
+
+        <h4>Conditions</h4>
+        {newConditions.map((cond, index) => {
+          const field = fields.find((f) => f.id === cond.field_id);
+          const fieldType = field?.type || 'text';
+          const availableOperators = OPERATORS[fieldType] || [];
+          return (
+            <div key={index} className="CleanupManager-BadgeAutomation__condition">
+              <Select
+                value={cond.field_id}
+                onChange={(val) => {
+                  const next = [...newConditions];
+                  next[index] = { ...next[index], field_id: val || '', operator: '', value: '' };
+                  setNewConditions(next);
+                }}
+                options={fields.map((f) => ({ value: f.id, text: f.name }))}
+                placeholder="Field"
+              />
+              <Select
+                value={cond.operator}
+                onChange={(val) => {
+                  const next = [...newConditions];
+                  next[index] = { ...next[index], operator: val || '' };
+                  setNewConditions(next);
+                }}
+                options={availableOperators.map((op) => ({ value: op, text: op }))}
+                placeholder="Operator"
+              />
+              <TextInput
+                value={cond.value}
+                onChange={(e) => {
+                  const next = [...newConditions];
+                  next[index] = { ...next[index], value: e.target.value };
+                  setNewConditions(next);
+                }}
+                placeholder="Value"
+              />
+              <Button variant="secondary" size="small" onClick={() => handleRemoveCondition(index)}>
+                Remove
+              </Button>
+            </div>
+          );
+        })}
+        <Button variant="secondary" size="small" onClick={handleAddCondition}>
+          Add Condition
+        </Button>
+
+        <Button variant="primary" onClick={handleCreateRule} disabled={!newName || !newBadgeId || newConditions.length === 0 || loading}>
+          <FormattedMessage id="cleanup_manager.badge_automation.button.create" defaultMessage="Create Rule" />
+        </Button>
+      </div>
+
+      <Table>
+        <thead>
+          <tr>
+            <th>Rule</th>
+            <th>Badge</th>
+            <th>Conditions</th>
+            <th>Enabled</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rules.map((rule) => (
+            <tr key={rule.id}>
+              <td>{rule.name}</td>
+              <td>{badges.find((b) => b.id === rule.badge_id)?.name || rule.badge_id}</td>
+              <td>
+                {rule.conditions.map((c, i) => (
+                  <span key={i}>{c.field_id} {c.operator} {c.value}{i < rule.conditions.length - 1 ? ', ' : ''}</span>
+                ))}
+              </td>
+              <td>
+                <Switch checked={rule.enabled} onChange={() => handleToggleRule(rule)} />
+              </td>
+              <td>
+                <Button variant="danger" size="small" onClick={() => handleDeleteRule(rule.id)}>
+                  <FormattedMessage id="cleanup_manager.common.delete" defaultMessage="Delete" />
+                </Button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </Table>
+    </div>
+  );
+}
+
+export default BadgeAutomationTab;

@@ -1,0 +1,28 @@
+.CleanupManager-BadgeAutomation__title {
+  font-size: var(--font-size-300);
+  font-weight: var(--font-weight-semibold);
+  margin-bottom: var(--spacing-m);
+}
+
+.CleanupManager-BadgeAutomation__create {
+  margin-bottom: var(--spacing-l);
+}
+
+.CleanupManager-BadgeAutomation__condition {
+  display: flex;
+  gap: var(--spacing-s);
+  align-items: center;
+  margin-bottom: var(--spacing-s);
+  flex-wrap: wrap;
+}
+
+.CleanupManager-BadgeAutomation__table {
+  width: 100%;
+}
+
+.CleanupManager-BadgeAutomation__table th,
+.CleanupManager-BadgeAutomation__table td {
+  padding: var(--spacing-s);
+  text-align: left;
+  border-bottom: 1px solid var(--border-color);
+}
