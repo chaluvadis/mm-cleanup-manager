@@ -1,0 +1,13 @@
+.CleanupManager-PostHeaderBadges {
+  display: flex;
+  gap: var(--spacing-xs);
+  align-items: center;
+}
+
+.CleanupManager-PostHeaderBadges__pill {
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-100);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+}
