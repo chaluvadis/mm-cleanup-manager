@@ -1,0 +1,8 @@
+.CleanupManager-AdminPanel {
+  width: 100%;
+  max-width: 100%;
+}
+
+.CleanupManager-AdminPanel .CleanupManager-SectionNotice {
+  margin-bottom: var(--spacing-m);
+}
