@@ -1,5 +1,5 @@
-import { Client4 } from 'mattermost-redux';
-import { General } from '@mattermost/types/constants';
+import { Client4 } from 'mattermost-redux/client';
+import { General } from 'mattermost-redux/constants';
 
 const PLUGIN_ID = 'cleanup-manager';
 const API_BASE = '/plugins/cleanup-manager/api/v1';

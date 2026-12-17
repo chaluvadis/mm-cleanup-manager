@@ -48,6 +48,29 @@
   margin-top: var(--spacing-m);
 }
 
+.CleanupManager-UserCleanup__results-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: var(--spacing-s);
+}
+
+.CleanupManager-UserCleanup__results-table th,
+.CleanupManager-UserCleanup__results-table td {
+  padding: var(--spacing-s);
+  text-align: left;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.CleanupManager-UserCleanup__state-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-100);
+  font-weight: var(--font-weight-medium);
+  background-color: var(--background-side);
+  color: var(--body-secondary);
+}
+
 .CleanupManager-ConfirmDialog__actions {
   display: flex;
   gap: var(--spacing-s);

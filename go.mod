@@ -15,6 +15,3 @@ require (
 	github.com/pmezard/go-difflib v1.0.0 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 )
-
-# To build, clone Mattermost server source and uncomment the replace directive:
-# replace github.com/mattermost/mattermost/server/public => /path/to/mattermost/server/public

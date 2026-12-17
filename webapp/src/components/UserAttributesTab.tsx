@@ -4,13 +4,10 @@ import {
   SearchInput,
   Select,
   Button,
-  Table,
   Spinner,
   ErrorMessage,
   TextInput,
   TextArea,
-  Field,
-  FieldMessage,
   Switch,
 } from '@mattermost/compass-ui';
 
@@ -21,7 +18,7 @@ import {
   deleteField,
   getUserAttributes,
   setUserAttributes,
-  Field,
+  type Field as FieldType,
 } from '../client';
 
 import './UserAttributesTab.css';
@@ -32,7 +29,7 @@ interface UserAttributesTabProps {
 
 export function UserAttributesTab({ showToast }: UserAttributesTabProps) {
   const intl = useIntl();
-  const [fields, setFields] = useState<Field[]>([]);
+  const [fields, setFields] = useState<FieldType[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedUserId, setSelectedUserId] = useState<string>('');
@@ -122,18 +119,18 @@ export function UserAttributesTab({ showToast }: UserAttributesTabProps) {
             value={newFieldType}
             onChange={(val) => setNewFieldType(val || 'text')}
             options={[
-              { value: 'text', text: intl.formatMessage({ id: 'cleanup_manager.user_attributes.field.text' }) },
-              { value: 'select', text: intl.formatMessage({ id: 'cleanup_manager.user_attributes.field.select' }) },
-              { value: 'date', text: intl.formatMessage({ id: 'cleanup_manager.user_attributes.field.date' }) },
-              { value: 'boolean', text: intl.formatMessage({ id: 'cleanup_manager.user_attributes.field.boolean' }) },
+              { value: 'text', label: intl.formatMessage({ id: 'cleanup_manager.user_attributes.field.text' }) },
+              { value: 'select', label: intl.formatMessage({ id: 'cleanup_manager.user_attributes.field.select' }) },
+              { value: 'date', label: intl.formatMessage({ id: 'cleanup_manager.user_attributes.field.date' }) },
+              { value: 'boolean', label: intl.formatMessage({ id: 'cleanup_manager.user_attributes.field.boolean' }) },
             ]}
           />
-          <Button variant="primary" onClick={handleCreateField} disabled={!newFieldName || loading}>
+          <Button emphasis="Primary" onClick={handleCreateField} disabled={!newFieldName || loading}>
             <FormattedMessage id="cleanup_manager.user_attributes.button.create" defaultMessage="Create Field" />
           </Button>
         </div>
 
-        <Table>
+        <table className="CleanupManager-UserAttributes__table">
           <thead>
             <tr>
               <th>Name</th>
@@ -149,14 +146,14 @@ export function UserAttributesTab({ showToast }: UserAttributesTabProps) {
                 <td>{f.description}</td>
                 <td>{f.type}</td>
                 <td>
-                  <Button variant="secondary" size="small" onClick={() => deleteField(f.id)}>
+                  <Button destructive size="Small" onClick={() => deleteField(f.id)}>
                     <FormattedMessage id="cleanup_manager.common.delete" defaultMessage="Delete" />
                   </Button>
                 </td>
               </tr>
             ))}
           </tbody>
-        </Table>
+        </table>
       </div>
 
       <div className="CleanupManager-UserAttributes__section">
@@ -167,14 +164,14 @@ export function UserAttributesTab({ showToast }: UserAttributesTabProps) {
           onChange={(e) => setSelectedUserId(e.target.value)}
           placeholder="Enter user ID"
         />
-        <Button variant="secondary" onClick={handleLoadUser} disabled={!selectedUserId || attrLoading}>
+        <Button emphasis="Secondary" onClick={handleLoadUser} disabled={!selectedUserId || attrLoading}>
           Load User
         </Button>
         {attrLoading && <Spinner />}
 
         {selectedUserId && (
           <div className="CleanupManager-UserAttributes__editor">
-            <Table>
+            <table className="CleanupManager-UserAttributes__table">
               <thead>
                 <tr>
                   <th>Field</th>
@@ -199,8 +196,8 @@ export function UserAttributesTab({ showToast }: UserAttributesTabProps) {
                   </tr>
                 ))}
               </tbody>
-            </Table>
-            <Button variant="primary" onClick={handleSaveAttributes} disabled={Object.keys(userAttributes.attributes).length <= 1}>
+            </table>
+            <Button emphasis="Primary" onClick={handleSaveAttributes} disabled={Object.keys(userAttributes.attributes).length <= 1}>
               <FormattedMessage id="cleanup_manager.common.save" defaultMessage="Save" />
             </Button>
           </div>

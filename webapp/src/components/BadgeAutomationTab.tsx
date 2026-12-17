@@ -2,7 +2,6 @@ import React, { useState, useCallback, useEffect } from 'react';
 import { useIntl, FormattedMessage } from 'react-intl';
 import {
   Button,
-  Table,
   Spinner,
   ErrorMessage,
   TextInput,
@@ -19,10 +18,8 @@ import {
   disableRule,
   listBadges,
   listFields,
-  Rule,
-  Badge,
-  Field,
 } from '../client';
+import type { Rule, Badge, Field } from '../client';
 
 import './BadgeAutomationTab.css';
 
@@ -138,9 +135,9 @@ export function BadgeAutomationTab({ showToast }: BadgeAutomationTabProps) {
           label="Badge"
           value={newBadgeId}
           onChange={(val) => setNewBadgeId(val || '')}
-          options={badges.map((b) => ({ value: b.id, text: b.name }))}
+          options={badges.map((b) => ({ value: b.id, label: b.name }))}
         />
-        <Switch label="Enabled" checked={newEnabled} onChange={setNewEnabled} />
+        <Switch checked={newEnabled} onChange={(e) => setNewEnabled(e.target.checked)} children="Enabled" />
 
         <h4>Conditions</h4>
         {newConditions.map((cond, index) => {
@@ -156,7 +153,7 @@ export function BadgeAutomationTab({ showToast }: BadgeAutomationTabProps) {
                   next[index] = { ...next[index], field_id: val || '', operator: '', value: '' };
                   setNewConditions(next);
                 }}
-                options={fields.map((f) => ({ value: f.id, text: f.name }))}
+                options={fields.map((f) => ({ value: f.id, label: f.name }))}
                 placeholder="Field"
               />
               <Select
@@ -166,7 +163,7 @@ export function BadgeAutomationTab({ showToast }: BadgeAutomationTabProps) {
                   next[index] = { ...next[index], operator: val || '' };
                   setNewConditions(next);
                 }}
-                options={availableOperators.map((op) => ({ value: op, text: op }))}
+                options={availableOperators.map((op) => ({ value: op, label: op }))}
                 placeholder="Operator"
               />
               <TextInput
@@ -178,22 +175,22 @@ export function BadgeAutomationTab({ showToast }: BadgeAutomationTabProps) {
                 }}
                 placeholder="Value"
               />
-              <Button variant="secondary" size="small" onClick={() => handleRemoveCondition(index)}>
+              <Button destructive size="Small" onClick={() => handleRemoveCondition(index)}>
                 Remove
               </Button>
             </div>
           );
         })}
-        <Button variant="secondary" size="small" onClick={handleAddCondition}>
+        <Button emphasis="Secondary" size="Small" onClick={handleAddCondition}>
           Add Condition
         </Button>
 
-        <Button variant="primary" onClick={handleCreateRule} disabled={!newName || !newBadgeId || newConditions.length === 0 || loading}>
+        <Button emphasis="Primary" onClick={handleCreateRule} disabled={!newName || !newBadgeId || newConditions.length === 0 || loading}>
           <FormattedMessage id="cleanup_manager.badge_automation.button.create" defaultMessage="Create Rule" />
         </Button>
       </div>
 
-      <Table>
+      <table className="CleanupManager-BadgeAutomation__table">
         <thead>
           <tr>
             <th>Rule</th>
@@ -217,14 +214,14 @@ export function BadgeAutomationTab({ showToast }: BadgeAutomationTabProps) {
                 <Switch checked={rule.enabled} onChange={() => handleToggleRule(rule)} />
               </td>
               <td>
-                <Button variant="danger" size="small" onClick={() => handleDeleteRule(rule.id)}>
+                <Button destructive size="Small" onClick={() => handleDeleteRule(rule.id)}>
                   <FormattedMessage id="cleanup_manager.common.delete" defaultMessage="Delete" />
                 </Button>
               </td>
             </tr>
           ))}
         </tbody>
-      </Table>
+      </table>
     </div>
   );
 }

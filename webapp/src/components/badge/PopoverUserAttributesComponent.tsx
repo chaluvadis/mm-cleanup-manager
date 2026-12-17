@@ -1,9 +1,6 @@
 import React from 'react';
-import { useIntl } from 'react-intl';
-import { WithTooltip } from '@mattermost/shared/components/tooltip';
-import { Tag } from '@mattermost/compass-ui/components/tag';
 
-import { getBadgeDisplay } from '../client';
+import { getBadgeDisplay } from '../../client';
 
 interface PopoverUserAttributesComponentProps {
   user: { id: string; [key: string]: unknown };
@@ -12,8 +9,6 @@ interface PopoverUserAttributesComponentProps {
 }
 
 export function PopoverUserAttributesComponent({ user }: PopoverUserAttributesComponentProps) {
-  const intl = useIntl();
-
   if (!user?.id) {
     return null;
   }
@@ -59,20 +54,17 @@ function BadgeDisplay({ userId }: BadgeDisplayProps) {
           const badge = badges[badgeId];
           if (!badge) return null;
           return (
-            <WithTooltip
+            <span
               key={badgeId}
-              content={badge.description || badge.name}
+              title={badge.description || badge.name}
+              className="CleanupManager-PopoverBadges__pill"
+              style={{
+                backgroundColor: badge.color,
+                color: badge.text_color,
+              }}
             >
-              <Tag
-                className="CleanupManager-PopoverBadges__pill"
-                style={{
-                  backgroundColor: badge.color,
-                  color: badge.text_color,
-                }}
-              >
-                {badge.name}
-              </Tag>
-            </WithTooltip>
+              {badge.name}
+            </span>
           );
         })}
       </div>

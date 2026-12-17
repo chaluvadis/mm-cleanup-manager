@@ -20,6 +20,18 @@
   margin-top: var(--spacing-m);
 }
 
+.CleanupManager-UserAttributes__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.CleanupManager-UserAttributes__table th,
+.CleanupManager-UserAttributes__table td {
+  padding: var(--spacing-s);
+  text-align: left;
+  border-bottom: 1px solid var(--border-color);
+}
+
 .CleanupManager-UserAttributes__error {
   color: var(--error-text);
   margin-bottom: var(--spacing-m);

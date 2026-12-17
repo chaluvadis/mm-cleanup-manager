@@ -72,9 +72,9 @@ export function SettingsTab({ showToast }: SettingsTabProps) {
             value={String(settings.default_page_size)}
             onChange={(val) => setSettingsState({ ...settings, default_page_size: parseInt(val || '50', 10) })}
             options={[
-              { value: '25', text: '25' },
-              { value: '50', text: '50' },
-              { value: '100', text: '100' },
+              { value: '25', label: '25' },
+              { value: '50', label: '50' },
+              { value: '100', label: '100' },
             ]}
           />
         </div>
@@ -98,11 +98,11 @@ export function SettingsTab({ showToast }: SettingsTabProps) {
             value={String(settings.max_badges_in_post_header)}
             onChange={(val) => setSettingsState({ ...settings, max_badges_in_post_header: parseInt(val || '3', 10) })}
             options={[
-              { value: '1', text: '1' },
-              { value: '2', text: '2' },
-              { value: '3', text: '3' },
-              { value: '4', text: '4' },
-              { value: '5', text: '5' },
+              { value: '1', label: '1' },
+              { value: '2', label: '2' },
+              { value: '3', label: '3' },
+              { value: '4', label: '4' },
+              { value: '5', label: '5' },
             ]}
           />
         </div>
@@ -115,14 +115,14 @@ export function SettingsTab({ showToast }: SettingsTabProps) {
             value={String(settings.bulk_confirm_threshold)}
             onChange={(val) => setSettingsState({ ...settings, bulk_confirm_threshold: parseInt(val || '1', 10) })}
             options={[
-              { value: '1', text: '1' },
-              { value: '5', text: '5' },
-              { value: '10', text: '10' },
+              { value: '1', label: '1' },
+              { value: '5', label: '5' },
+              { value: '10', label: '10' },
             ]}
           />
         </div>
 
-        <Button variant="primary" onClick={handleSave} disabled={loading}>
+        <Button emphasis="Primary" onClick={handleSave} disabled={loading}>
           <FormattedMessage id="cleanup_manager.common.save" defaultMessage="Save" />
         </Button>
       </div>

@@ -4,11 +4,9 @@ import {
   SearchInput,
   Select,
   Button,
-  Table,
   Spinner,
   ErrorMessage,
   SectionNotice,
-  Tag,
   Checkbox,
   Switch,
 } from '@mattermost/compass-ui';
@@ -17,8 +15,8 @@ import { WithTooltip } from '@mattermost/shared/components/tooltip';
 import {
   listUsers,
   prepareUserDelete,
-  UserInfo,
 } from '../client';
+import type { UserInfo } from '../client';
 
 import './UserCleanupTab.css';
 
@@ -156,10 +154,9 @@ export function UserCleanupTab({ userDeletionEnabled, showToast }: UserCleanupTa
 
       <div className="CleanupManager-UserCleanup__search">
         <SearchInput
-          placeholder={intl.formatMessage({ id: 'cleanup_manager.user_cleanup.search' })}
+          label={intl.formatMessage({ id: 'cleanup_manager.user_cleanup.search' })}
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
-          clearable
         />
       </div>
 
@@ -169,23 +166,19 @@ export function UserCleanupTab({ userDeletionEnabled, showToast }: UserCleanupTa
           value={filter}
           onChange={(val) => setFilter(val || '')}
           options={[
-            { value: 'active', text: intl.formatMessage({ id: 'cleanup_manager.user_cleanup.filter_active' }) },
-            { value: 'deactivated', text: intl.formatMessage({ id: 'cleanup_manager.user_cleanup.filter_deactivated' }) },
+            { value: 'active', label: intl.formatMessage({ id: 'cleanup_manager.user_cleanup.filter_active' }) },
+            { value: 'deactivated', label: intl.formatMessage({ id: 'cleanup_manager.user_cleanup.filter_deactivated' }) },
           ]}
         />
-        <Switch
-          label={intl.formatMessage({ id: 'cleanup_manager.user_cleanup.button.show_bots' })}
-          checked={showBots}
-          onChange={setShowBots}
-        />
-        <Button onClick={loadUsers} disabled={loading}>
+        <Switch checked={showBots} onChange={(e) => setShowBots(e.target.checked)} children={intl.formatMessage({ id: 'cleanup_manager.user_cleanup.button.show_bots' })} />
+        <Button emphasis="Secondary" onClick={loadUsers} disabled={loading}>
           <FormattedMessage id="cleanup_manager.common.refresh" defaultMessage="Refresh" />
         </Button>
       </div>
 
       {loading && <Spinner />}
 
-      <Table className="CleanupManager-UserCleanup__table">
+      <table className="CleanupManager-UserCleanup__table">
         <thead>
           <tr>
             <th style={{ width: 40 }}>
@@ -218,17 +211,19 @@ export function UserCleanupTab({ userDeletionEnabled, showToast }: UserCleanupTa
               <td>{u.display_name}</td>
               <td>{u.username}</td>
               <td>{u.email}</td>
-              <td><Tag>{u.state}</Tag></td>
+              <td>
+                <span className="CleanupManager-UserCleanup__state-badge">{u.state}</span>
+              </td>
               <td>{u.roles}</td>
               <td>{new Date(u.last_activity_at).toLocaleDateString()}</td>
               <td>
                 {userDeletionEnabled && !deleting.has(u.id) && (
-                  <Button variant="danger" size="small" onClick={() => handleDelete(u.id, u.username)}>
+                  <Button destructive size="Small" onClick={() => handleDelete(u.id, u.username)}>
                     <FormattedMessage id="cleanup_manager.user_cleanup.button.delete" defaultMessage="Delete" />
                   </Button>
                 )}
                 {!userDeletionEnabled && (
-                  <Button variant="secondary" disabled>
+                  <Button emphasis="Secondary" disabled>
                     <FormattedMessage id="cleanup_manager.user_cleanup.button.delete" defaultMessage="Delete" />
                   </Button>
                 )}
@@ -236,11 +231,11 @@ export function UserCleanupTab({ userDeletionEnabled, showToast }: UserCleanupTa
             </tr>
           ))}
         </tbody>
-      </Table>
+      </table>
 
       {selectedUserIds.size > 0 && userDeletionEnabled && (
         <div className="CleanupManager-UserCleanup__bulk-actions">
-          <Button variant="danger" onClick={handleBulkDelete} disabled={selectedUserIds.size === 0}>
+          <Button destructive onClick={handleBulkDelete} disabled={selectedUserIds.size === 0}>
             {intl.formatMessage({ id: 'cleanup_manager.user_cleanup.button.delete' })} ({selectedUserIds.size})
           </Button>
         </div>
@@ -249,7 +244,7 @@ export function UserCleanupTab({ userDeletionEnabled, showToast }: UserCleanupTa
       {results.length > 0 && (
         <div className="CleanupManager-UserCleanup__results">
           <h3>Results</h3>
-          <Table>
+          <table className="CleanupManager-UserCleanup__results-table">
             <thead>
               <tr>
                 <th>User</th>
@@ -266,7 +261,7 @@ export function UserCleanupTab({ userDeletionEnabled, showToast }: UserCleanupTa
                 </tr>
               ))}
             </tbody>
-          </Table>
+          </table>
         </div>
       )}
 
@@ -285,10 +280,10 @@ export function UserCleanupTab({ userDeletionEnabled, showToast }: UserCleanupTa
             placeholder="Type DELETE to confirm"
           />
           <div className="CleanupManager-ConfirmDialog__actions">
-            <Button variant="secondary" onClick={() => setConfirmOpen(false)}>
+            <Button emphasis="Secondary" onClick={() => setConfirmOpen(false)}>
               <FormattedMessage id="cleanup_manager.common.cancel" defaultMessage="Cancel" />
             </Button>
-            <Button variant="danger" disabled={confirmText !== 'DELETE'} onClick={handleConfirmDelete}>
+            <Button destructive disabled={confirmText !== 'DELETE'} onClick={handleConfirmDelete}>
               <FormattedMessage id="cleanup_manager.user_cleanup.dialog.danger" defaultMessage="Delete Permanently" />
             </Button>
           </div>

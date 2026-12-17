@@ -34,7 +34,7 @@ export function rootReducer(state = initialState, action: { type: string; data?:
     case BADGE_DEFINITIONS_CHANGED: {
       return {
         ...state,
-        badges: (action.data as Record<string, unknown>) || {},
+        badges: (action.data as Record<string, { id: string; name: string; color: string; text_color: string }>) || {},
       };
     }
     case STATUS_RECEIVED: {

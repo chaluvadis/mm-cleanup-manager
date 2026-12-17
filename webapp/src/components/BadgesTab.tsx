@@ -2,13 +2,13 @@ import React, { useState, useCallback, useEffect } from 'react';
 import { useIntl, FormattedMessage } from 'react-intl';
 import {
   Button,
-  Table,
   Spinner,
   ErrorMessage,
   TextInput,
   TextArea,
   Switch,
   Select,
+  Tag,
 } from '@mattermost/compass-ui';
 
 import {
@@ -18,8 +18,8 @@ import {
   deleteBadge,
   assignBadge,
   removeBadge,
-  Badge,
 } from '../client';
+import type { Badge } from '../client';
 
 import './BadgesTab.css';
 
@@ -107,8 +107,6 @@ export function BadgesTab({ showToast }: BadgesTabProps) {
     }
   };
 
-  const TEXT_COLORS = ['#000000', '#ffffff'];
-
   return (
     <div className="CleanupManager-Badges">
       <h2 className="CleanupManager-Badges__title">
@@ -128,20 +126,20 @@ export function BadgesTab({ showToast }: BadgesTabProps) {
         <div className="CleanupManager-Badges__color-picker">
           <label>Color</label>
           <input type="color" value={newColor} onChange={(e) => setNewColor(e.target.value)} />
-          <TextInput value={newColor} onChange={(e) => setNewColor(e.target.value)} width="small" />
+          <TextInput value={newColor} onChange={(e) => setNewColor(e.target.value)} />
         </div>
         <TextArea
           label="Description"
           value={newDesc}
           onChange={(e) => setNewDesc(e.target.value)}
         />
-        <Switch label="Enabled" checked={newEnabled} onChange={setNewEnabled} />
-        <Button variant="primary" onClick={handleCreateBadge} disabled={!newName || loading}>
+        <Switch checked={newEnabled} onChange={(e) => setNewEnabled(e.target.checked)} children="Enabled" />
+        <Button emphasis="Primary" onClick={handleCreateBadge} disabled={!newName || loading}>
           <FormattedMessage id="cleanup_manager.badges.button.create" defaultMessage="Create Badge" />
         </Button>
       </div>
 
-      <Table>
+      <table className="CleanupManager-Badges__table">
         <thead>
           <tr>
             <th>Badge</th>
@@ -162,7 +160,7 @@ export function BadgesTab({ showToast }: BadgesTabProps) {
               </td>
               <td>
                 <div className="CleanupManager-Badges__color-swatch" style={{ backgroundColor: badge.color }} />
-                <TextInput value={badge.color} onChange={(e) => handleUpdateBadge(badge, 'color', e.target.value)} width="small" />
+                <TextInput value={badge.color} onChange={(e) => handleUpdateBadge(badge, 'color', e.target.value)} />
               </td>
               <td>
                 <TextInput
@@ -171,17 +169,17 @@ export function BadgesTab({ showToast }: BadgesTabProps) {
                 />
               </td>
               <td>
-                <Switch checked={badge.enabled} onChange={(v) => handleUpdateBadge(badge, 'enabled', v)} />
+                <Switch checked={badge.enabled} onChange={(e) => handleUpdateBadge(badge, 'enabled', e.target.checked)} children="Enabled" />
               </td>
               <td>
-                <Button variant="danger" size="small" onClick={() => handleDeleteBadge(badge.id)}>
+                <Button destructive size="Small" onClick={() => handleDeleteBadge(badge.id)}>
                   <FormattedMessage id="cleanup_manager.common.delete" defaultMessage="Delete" />
                 </Button>
               </td>
             </tr>
           ))}
         </tbody>
-      </Table>
+      </table>
     </div>
   );
 }

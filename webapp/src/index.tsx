@@ -1,4 +1,3 @@
-import { registerAdminConsoleCustomSetting, registerPostHeaderComponent, registerPopoverUserAttributesComponent, registerReducer, registerWebSocketEventHandler, registerTranslations } from '@mattermost/mattermost/react-redux';
 import en from './i18n/en.json';
 
 import { AdminConsoleCustomSetting } from './components/AdminConsoleCustomSetting';

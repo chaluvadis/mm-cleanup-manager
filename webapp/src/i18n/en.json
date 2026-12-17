@@ -76,5 +76,5 @@
   "cleanup_manager.common.loading": "Loading...",
   "cleanup_manager.common.error": "Error",
   "cleanup_manager.common.success": "Success",
-  "cleanup_manager.common.confirm": "Confirm",
+  "cleanup_manager.common.confirm": "Confirm"
 }

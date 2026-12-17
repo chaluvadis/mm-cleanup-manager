@@ -10,10 +10,6 @@ module.exports = {
   },
   resolve: {
     extensions: ['.ts', '.tsx', '.js', '.jsx', '.css'],
-    alias: {
-      'react': path.resolve(__dirname, 'node_modules/react'),
-      'react-dom': path.resolve(__dirname, 'node_modules/react-dom'),
-    },
   },
   externals: {
     react: 'react',
@@ -23,6 +19,7 @@ module.exports = {
     'react-redux': 'react-redux',
     'react-router-dom': 'react-router-dom',
     'prop-types': 'prop-types',
+    '@mattermost/shared/components/tooltip': '@mattermost/shared/components/tooltip',
   },
   module: {
     rules: [

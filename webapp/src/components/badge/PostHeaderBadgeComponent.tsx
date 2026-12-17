@@ -1,9 +1,6 @@
 import React from 'react';
-import { useIntl } from 'react-intl';
-import { WithTooltip } from '@mattermost/shared/components/tooltip';
-import { Tag } from '@mattermost/compass-ui/components/tag';
 
-import { getBadgeDisplay } from '../client';
+import { getBadgeDisplay } from '../../client';
 
 import './PostHeaderBadgeComponent.css';
 
@@ -12,15 +9,11 @@ interface PostHeaderBadgeComponentProps {
 }
 
 export function PostHeaderBadgeComponent({ post }: PostHeaderBadgeComponentProps) {
-  const intl = useIntl();
-
   if (!post?.user_id) {
     return null;
   }
 
-  return (
-    <BadgeDisplay userId={post.user_id} maxBadges={3} />
-  );
+  return <BadgeDisplay userId={post.user_id} maxBadges={3} />;
 }
 
 interface BadgeDisplayProps {
@@ -61,26 +54,23 @@ function BadgeDisplay({ userId, maxBadges = 3 }: BadgeDisplayProps) {
         const badge = badges[badgeId];
         if (!badge) return null;
         return (
-          <WithTooltip
+          <span
             key={badgeId}
-            content={badge.description || badge.name}
+            title={badge.description || badge.name}
+            className="CleanupManager-PostHeaderBadges__pill"
+            style={{
+              backgroundColor: badge.color,
+              color: badge.text_color,
+            }}
           >
-            <Tag
-              className="CleanupManager-PostHeaderBadges__pill"
-              style={{
-                backgroundColor: badge.color,
-                color: badge.text_color,
-              }}
-            >
-              {badge.name}
-            </Tag>
-          </WithTooltip>
+            {badge.name}
+          </span>
         );
       })}
       {overflowCount > 0 && (
-        <Tag className="CleanupManager-PostHeaderBadges__pill">
+        <span className="CleanupManager-PostHeaderBadges__pill">
           +{overflowCount}
-        </Tag>
+        </span>
       )}
     </div>
   );

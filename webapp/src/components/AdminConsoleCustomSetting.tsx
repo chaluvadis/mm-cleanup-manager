@@ -6,17 +6,16 @@ import {
   AdminPanelHeader,
   AdminPanelFooter,
   Tabs,
-  Tab,
   SectionNotice,
   Spinner,
   ErrorMessage,
   Toast,
+  Button,
+  Icon,
 } from '@mattermost/compass-ui';
-import { WithTooltip } from '@mattermost/shared/components/tooltip';
-import { Button } from '@mattermost/compass-ui/components/button';
-import { Icon } from '@mattermost/compass-ui/components/icon';
 
-import { getStatus, StatusResponse } from '../client';
+import { getStatus } from '../client';
+import type { StatusResponse } from '../client';
 import { ChannelCleanupTab } from './ChannelCleanupTab';
 import { UserCleanupTab } from './UserCleanupTab';
 import { UserAttributesTab } from './UserAttributesTab';
@@ -111,26 +110,30 @@ export function AdminConsoleCustomSetting({ onPluginStatusChange }: AdminConsole
         />
         {!isChannelDeletionEnabled && (
           <span>
-            {intl.formatMessage({ id: 'cleanup_manager.status.channel_deletion' }): }
+            {intl.formatMessage({ id: 'cleanup_manager.status.channel_deletion' })}
             <code>MM_SERVICESETTINGS_ENABLEAPICHANNELDELETION=true</code>
           </span>
         )}
         {!isUserDeletionEnabled && (
           <span>
-            {intl.formatMessage({ id: 'cleanup_manager.status.user_deletion' }): }
+            {intl.formatMessage({ id: 'cleanup_manager.status.user_deletion' })}
             <code>MM_SERVICESETTINGS_ENABLEAPIUSERDELETION=true</code>
           </span>
         )}
       </SectionNotice>
 
-      <Tabs activeTab={activeTab} onChange={setActiveTab}>
-        <Tab tabID={TAB_CHANNELS} label={intl.formatMessage({ id: 'cleanup_manager.tab.channel_cleanup' })} />
-        <Tab tabID={TAB_USERS} label={intl.formatMessage({ id: 'cleanup_manager.tab.user_cleanup' })} />
-        <Tab tabID={TAB_ATTRIBUTES} label={intl.formatMessage({ id: 'cleanup_manager.tab.user_attributes' })} />
-        <Tab tabID={TAB_BADGES} label={intl.formatMessage({ id: 'cleanup_manager.tab.badges' })} />
-        <Tab tabID={TAB_AUTOMATION} label={intl.formatMessage({ id: 'cleanup_manager.tab.badge_automation' })} />
-        <Tab tabID={TAB_SETTINGS} label={intl.formatMessage({ id: 'cleanup_manager.tab.settings' })} />
-      </Tabs>
+      <Tabs
+        tabs={[
+          { key: TAB_CHANNELS, label: intl.formatMessage({ id: 'cleanup_manager.tab.channel_cleanup' }) },
+          { key: TAB_USERS, label: intl.formatMessage({ id: 'cleanup_manager.tab.user_cleanup' }) },
+          { key: TAB_ATTRIBUTES, label: intl.formatMessage({ id: 'cleanup_manager.tab.user_attributes' }) },
+          { key: TAB_BADGES, label: intl.formatMessage({ id: 'cleanup_manager.tab.badges' }) },
+          { key: TAB_AUTOMATION, label: intl.formatMessage({ id: 'cleanup_manager.tab.badge_automation' }) },
+          { key: TAB_SETTINGS, label: intl.formatMessage({ id: 'cleanup_manager.tab.settings' }) },
+        ]}
+        activeKey={activeTab}
+        onChange={setActiveTab}
+      />
 
       {activeTab === TAB_CHANNELS && <ChannelCleanupTab channelDeletionEnabled={isChannelDeletionEnabled} showToast={showToast} />}
       {activeTab === TAB_USERS && <UserCleanupTab userDeletionEnabled={isUserDeletionEnabled} showToast={showToast} />}

@@ -3,21 +3,18 @@ import { useIntl, FormattedMessage } from 'react-intl';
 import {
   SearchInput,
   Select,
-  Chip,
   Checkbox,
   Button,
-  Table,
   Spinner,
   EmptyState,
   ErrorMessage,
   ProgressBar,
   SectionNotice,
-  Tag,
 } from '@mattermost/compass-ui';
 import { WithTooltip } from '@mattermost/shared/components/tooltip';
-import { Icon } from '@mattermost/compass-ui/components/icon';
 
-import { classifyChannels, getOrphanedDMs, prepareChannelDelete, ChannelInfo } from '../client';
+import { classifyChannels, getOrphanedDMs, prepareChannelDelete } from '../client';
+import type { ChannelInfo } from '../client';
 
 import './ChannelCleanupTab.css';
 
@@ -140,8 +137,6 @@ export function ChannelCleanupTab({ channelDeletionEnabled, showToast }: Channel
       const response = await prepareChannelDelete([confirmChannelId]);
       const result = response.results?.[0];
       if (result?.operation_id) {
-        // Browser performs the actual delete via core API
-        // For now, mark as pending verification
         setResults((prev) => [...prev, { channel_id: confirmChannelId, status: 'skipped', reason: 'Pending verification' }]);
         showToast('Channel delete prepared. Perform delete in browser.', 'success');
       }
@@ -183,10 +178,9 @@ export function ChannelCleanupTab({ channelDeletionEnabled, showToast }: Channel
 
       <div className="CleanupManager-ChannelCleanup__search">
         <SearchInput
-          placeholder={intl.formatMessage({ id: 'cleanup_manager.channel_cleanup.search' })}
+          label={intl.formatMessage({ id: 'cleanup_manager.channel_cleanup.search' })}
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
-          clearable
         />
       </div>
 
@@ -195,22 +189,22 @@ export function ChannelCleanupTab({ channelDeletionEnabled, showToast }: Channel
           placeholder={intl.formatMessage({ id: 'cleanup_manager.channel_cleanup.filter_category' })}
           value={filterCategory}
           onChange={(val) => setFilterCategory(val || '')}
-          options={CATEGORIES.map((c) => ({ value: c.value, text: intl.formatMessage({ id: c.label }) }))}
+          options={CATEGORIES.map((c) => ({ value: c.value, label: intl.formatMessage({ id: c.label }) }))}
         />
         <Select
           placeholder={intl.formatMessage({ id: 'cleanup_manager.channel_cleanup.filter_type' })}
           value={filterType}
           onChange={(val) => setFilterType(val || '')}
-          options={TYPES.map((t) => ({ value: t.value, text: t.label }))}
+          options={TYPES.map((t) => ({ value: t.value, label: t.label }))}
         />
-        <Button onClick={loadChannels} disabled={loading}>
+        <Button emphasis="Secondary" onClick={loadChannels} disabled={loading}>
           <FormattedMessage id="cleanup_manager.common.refresh" defaultMessage="Refresh" />
         </Button>
       </div>
 
       {loading && <Spinner />}
 
-      <Table className="CleanupManager-ChannelCleanup__table">
+      <table className="CleanupManager-ChannelCleanup__table">
         <thead>
           <tr>
             <th style={{ width: 40 }}>
@@ -246,27 +240,27 @@ export function ChannelCleanupTab({ channelDeletionEnabled, showToast }: Channel
                   <div className="CleanupManager-ChannelCleanup__channel-meta">{ch.name}</div>
                 </td>
                 <td>
-                  <Tag>{ch.type}</Tag>
+                  <span className="CleanupManager-ChannelCleanup__type-badge">{ch.type}</span>
                 </td>
                 <td>
-                  <Tag>{categoryInfo ? intl.formatMessage({ id: categoryInfo.label }) : ch.category}</Tag>
+                  <span className="CleanupManager-ChannelCleanup__category-badge">{categoryInfo ? intl.formatMessage({ id: categoryInfo.label }) : ch.category}</span>
                 </td>
                 <td>{ch.member_count}</td>
                 <td>
                   {isDM && (
                     <WithTooltip content="Direct and group message channels cannot be permanently deleted">
-                      <Button variant="secondary" disabled>
+                      <Button emphasis="Secondary" disabled>
                         <FormattedMessage id="cleanup_manager.channel_cleanup.button.delete" defaultMessage="Delete" />
                       </Button>
                     </WithTooltip>
                   )}
                   {!isDM && channelDeletionEnabled && !deleting.has(ch.id) && (
-                    <Button variant="danger" size="small" onClick={() => handleDelete(ch.id)}>
+                    <Button destructive size="Small" onClick={() => handleDelete(ch.id)}>
                       <FormattedMessage id="cleanup_manager.channel_cleanup.button.delete" defaultMessage="Delete" />
                     </Button>
                   )}
                   {!isDM && !channelDeletionEnabled && (
-                    <Button variant="secondary" disabled>
+                    <Button emphasis="Secondary" disabled>
                       <FormattedMessage id="cleanup_manager.channel_cleanup.button.delete" defaultMessage="Delete" />
                     </Button>
                   )}
@@ -275,11 +269,11 @@ export function ChannelCleanupTab({ channelDeletionEnabled, showToast }: Channel
             );
           })}
         </tbody>
-      </Table>
+      </table>
 
       {selectedChannelIds.size > 0 && channelDeletionEnabled && (
         <div className="CleanupManager-ChannelCleanup__bulk-actions">
-          <Button variant="danger" onClick={handleBulkDelete} disabled={selectedChannelIds.size === 0}>
+          <Button destructive onClick={handleBulkDelete} disabled={selectedChannelIds.size === 0}>
             {intl.formatMessage({ id: 'cleanup_manager.channel_cleanup.button.delete_bulk' })} ({selectedChannelIds.size})
           </Button>
         </div>
@@ -298,7 +292,7 @@ export function ChannelCleanupTab({ channelDeletionEnabled, showToast }: Channel
       {results.length > 0 && (
         <div className="CleanupManager-ChannelCleanup__results">
           <h3>Results</h3>
-          <Table>
+          <table className="CleanupManager-ChannelCleanup__results-table">
             <thead>
               <tr>
                 <th>Channel</th>
@@ -315,7 +309,7 @@ export function ChannelCleanupTab({ channelDeletionEnabled, showToast }: Channel
                 </tr>
               ))}
             </tbody>
-          </Table>
+          </table>
         </div>
       )}
 
@@ -334,10 +328,10 @@ export function ChannelCleanupTab({ channelDeletionEnabled, showToast }: Channel
             placeholder="Type DELETE to confirm"
           />
           <div className="CleanupManager-ConfirmDialog__actions">
-            <Button variant="secondary" onClick={() => setConfirmOpen(false)}>
+            <Button emphasis="Secondary" onClick={() => setConfirmOpen(false)}>
               <FormattedMessage id="cleanup_manager.common.cancel" defaultMessage="Cancel" />
             </Button>
-            <Button variant="danger" disabled={confirmText !== 'DELETE'} onClick={handleConfirmDelete}>
+            <Button destructive disabled={confirmText !== 'DELETE'} onClick={handleConfirmDelete}>
               <FormattedMessage id="cleanup_manager.channel_cleanup.dialog.danger" defaultMessage="Delete Permanently" />
             </Button>
           </div>
