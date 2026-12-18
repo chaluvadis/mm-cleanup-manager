@@ -62,7 +62,7 @@ jobs:
       - name: Build plugin package
         run: |
           go build -o server/plugin ./cmd/plugin/main.go
-          cd webapp && pnpm run build
+          cd webapp && pnpm run build && cd ..
           mkdir -p dist
           tar -czf dist/cleanup-manager-1.0.0.tar.gz plugin.json server/plugin webapp/dist/main.js
 
