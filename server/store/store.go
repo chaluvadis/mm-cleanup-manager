@@ -7,7 +7,7 @@ import (
 	"math/rand"
 	"time"
 
-	"github.com/mattermost/mattermost/server/public/pluginapi"
+	"github.com/mattermost/mattermost-plugin-cleanup-manager/server/mmapi"
 	"github.com/mattermost/mattermost-plugin-cleanup-manager/server/types"
 )
 
@@ -70,14 +70,14 @@ type Store interface {
 
 // KVStore implements Store using the Mattermost plugin KV API.
 type KVStore struct {
-	api *pluginapi.Client
-	kv  *pluginapi.KV
+	api *mmapi.Client
+	kv  mmapi.KVStore
 }
 
 var _ Store = (*KVStore)(nil)
 
 // NewKVStore creates a new KVStore backed by the plugin API.
-func NewKVStore(api *pluginapi.Client) *KVStore {
+func NewKVStore(api *mmapi.Client) *KVStore {
 	return &KVStore{
 		api: api,
 		kv:  api.KV,
@@ -102,13 +102,18 @@ func (s *KVStore) casWithRetry(ctx context.Context, key string, fn func(old []by
 			}
 		}
 
-		old, _, err := s.kv.Get(key)
-		if err != nil && err != pluginapi.ErrKeyNotFound {
-			lastErr = err
-			continue
+		data, _, err := s.kv.Get(key)
+		if err != nil {
+			if len(data) == 0 {
+				// Key not found
+				data = nil
+			} else {
+				lastErr = err
+				continue
+			}
 		}
 
-		newData, changed, err := fn(old)
+		newData, changed, err := fn(data)
 		if err != nil {
 			return err
 		}
@@ -116,7 +121,7 @@ func (s *KVStore) casWithRetry(ctx context.Context, key string, fn func(old []by
 			return nil
 		}
 
-		ok, err := s.kv.CompareAndSet(key, old, newData)
+		ok, err := s.kv.CompareAndSet(key, data, newData)
 		if err != nil {
 			lastErr = err
 			continue
@@ -145,7 +150,7 @@ func (s *KVStore) setJSON(ctx context.Context, key string, v interface{}) error 
 func (s *KVStore) getJSON(ctx context.Context, key string, v interface{}) (bool, error) {
 	data, _, err := s.kv.Get(key)
 	if err != nil {
-		if err == pluginapi.ErrKeyNotFound {
+		if len(data) == 0 {
 			return false, nil
 		}
 		return false, err
@@ -205,7 +210,8 @@ func (s *KVStore) GetField(ctx context.Context, id string) (*types.Field, bool, 
 
 func (s *KVStore) SetField(ctx context.Context, f *types.Field) error {
 	return s.casWithRetry(ctx, keyFor(types.PrefixField, f.ID), func(old []byte) ([]byte, bool, error) {
-		return json.Marshal(f)
+		data, err := json.Marshal(f)
+		return data, true, err
 	})
 }
 
@@ -227,7 +233,8 @@ func (s *KVStore) GetBadge(ctx context.Context, id string) (*types.Badge, bool, 
 
 func (s *KVStore) SetBadge(ctx context.Context, b *types.Badge) error {
 	return s.casWithRetry(ctx, keyFor(types.PrefixBadge, b.ID), func(old []byte) ([]byte, bool, error) {
-		return json.Marshal(b)
+		data, err := json.Marshal(b)
+		return data, true, err
 	})
 }
 
@@ -249,7 +256,8 @@ func (s *KVStore) GetRule(ctx context.Context, id string) (*types.Rule, bool, er
 
 func (s *KVStore) SetRule(ctx context.Context, r *types.Rule) error {
 	return s.casWithRetry(ctx, keyFor(types.PrefixRule, r.ID), func(old []byte) ([]byte, bool, error) {
-		return json.Marshal(r)
+		data, err := json.Marshal(r)
+		return data, true, err
 	})
 }
 
@@ -271,7 +279,8 @@ func (s *KVStore) GetUserAttributes(ctx context.Context, userID string) (*types.
 
 func (s *KVStore) SetUserAttributes(ctx context.Context, ua *types.UserAttributes) error {
 	return s.casWithRetry(ctx, keyFor(types.PrefixUser, ua.Attributes["_user_id"]), func(old []byte) ([]byte, bool, error) {
-		return json.Marshal(ua)
+		data, err := json.Marshal(ua)
+		return data, true, err
 	})
 }
 
@@ -289,7 +298,8 @@ func (s *KVStore) GetOp(ctx context.Context, id string) (*types.OpRecord, bool, 
 
 func (s *KVStore) SetOp(ctx context.Context, op *types.OpRecord) error {
 	return s.casWithRetry(ctx, keyFor(types.PrefixOp, op.ID), func(old []byte) ([]byte, bool, error) {
-		return json.Marshal(op)
+		data, err := json.Marshal(op)
+		return data, true, err
 	})
 }
 
@@ -311,7 +321,8 @@ func (s *KVStore) GetCascade(ctx context.Context, id string) (*types.CascadeProg
 
 func (s *KVStore) SetCascade(ctx context.Context, c *types.CascadeProgress) error {
 	return s.casWithRetry(ctx, keyFor("cascade:", c.ID), func(old []byte) ([]byte, bool, error) {
-		return json.Marshal(c)
+		data, err := json.Marshal(c)
+		return data, true, err
 	})
 }
 

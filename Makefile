@@ -7,7 +7,7 @@ DIST_DIR := dist
 WEBAPP_DIR := webapp
 
 dist:
-	$(GO) build -o server/plugin ./server/main.go
+	$(GO) build -o server/plugin ./cmd/plugin/main.go
 	cd $(WEBAPP_DIR) && $(PNPM) install --frozen-lockfile
 	cd $(WEBAPP_DIR) && $(PNPM) run build
 	mkdir -p $(DIST_DIR)

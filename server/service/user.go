@@ -4,20 +4,18 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/mattermost/mattermost/server/public/model"
-	"github.com/mattermost/mattermost/server/public/pluginapi"
+	"github.com/mattermost/mattermost-plugin-cleanup-manager/server/mmapi"
 	"github.com/mattermost/mattermost-plugin-cleanup-manager/server/logging"
 	"github.com/mattermost/mattermost-plugin-cleanup-manager/server/store"
-	"github.com/mattermost/mattermost-plugin-cleanup-manager/server/types"
 )
 
 // UserService handles user listing and cleanup operations.
 type UserService struct {
 	store store.Store
-	api   *pluginapi.Client
+	api   *mmapi.Client
 }
 
-func NewUserService(s store.Store, api *pluginapi.Client) *UserService {
+func NewUserService(s store.Store, api *mmapi.Client) *UserService {
 	return &UserService{store: s, api: api}
 }
 
@@ -38,16 +36,16 @@ type UserInfo struct {
 }
 
 func (s *UserService) ListUsers(ctx context.Context, filter string, page, perPage int, showBots bool) ([]*UserInfo, error) {
-	var users []*pluginapi.User
+	var users []*mmapi.User
 	var err error
 
 	switch filter {
 	case "active":
-		users, err = s.api.User.GetUsers(ctx, pluginapi.UserGetOptions{Active: true, Page: page, PerPage: perPage})
+		users, err = s.api.User.GetUsers(ctx, mmapi.UserGetOptions{Active: true, Page: page, PerPage: perPage})
 	case "deactivated":
-		users, err = s.api.User.GetUsers(ctx, pluginapi.UserGetOptions{Inactive: true, Page: page, PerPage: perPage})
+		users, err = s.api.User.GetUsers(ctx, mmapi.UserGetOptions{Inactive: true, Page: page, PerPage: perPage})
 	case "":
-		users, err = s.api.User.GetUsers(ctx, pluginapi.UserGetOptions{Page: page, PerPage: perPage})
+		users, err = s.api.User.GetUsers(ctx, mmapi.UserGetOptions{Page: page, PerPage: perPage})
 	default:
 		return nil, fmt.Errorf("unknown filter: %s", filter)
 	}
@@ -103,8 +101,8 @@ func (s *UserService) GetUserDetails(ctx context.Context, userID string) (*UserI
 	}, nil
 }
 
-func (s *UserService) PrepareDelete(ctx context.Context, callerID, targetID string) (*pluginapi.User, error) {
-	caller, err := s.api.User.Get(ctx, callerID)
+func (s *UserService) PrepareDelete(ctx context.Context, callerID, targetID string) (*mmapi.User, error) {
+	_, err := s.api.User.Get(ctx, callerID)
 	if err != nil {
 		return nil, err
 	}
@@ -118,7 +116,7 @@ func (s *UserService) PrepareDelete(ctx context.Context, callerID, targetID stri
 		return nil, fmt.Errorf("cannot delete yourself")
 	}
 
-	hasPermission, err := s.api.Permission.HasPermissionTo(ctx, callerID, model.PermissionManageSystem)
+	hasPermission, err := s.api.Permission.HasPermissionTo(ctx, callerID, mmapi.PermissionManageSystem)
 	if err != nil || !hasPermission {
 		return nil, fmt.Errorf("insufficient permissions")
 	}

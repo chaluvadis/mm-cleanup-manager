@@ -4,14 +4,20 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/mattermost/mattermost/server/public/pluginapi"
+	"github.com/mattermost/mattermost-plugin-cleanup-manager/server/mmapi"
 	"github.com/mattermost/mattermost-plugin-cleanup-manager/server/logging"
 	"github.com/mattermost/mattermost-plugin-cleanup-manager/server/store"
 	"github.com/mattermost/mattermost-plugin-cleanup-manager/server/types"
 )
 
-func NewBadgeService(s store.Store, api *pluginapi.Client) *BadgeService {
+func NewBadgeService(s store.Store, api *mmapi.Client) *BadgeService {
 	return &BadgeService{store: s, api: api}
+}
+
+// BadgeService manages badge definitions and assignments.
+type BadgeService struct {
+	store store.Store
+	api   *mmapi.Client
 }
 
 func (s *BadgeService) ListBadges(ctx context.Context) ([]*types.Badge, error) {

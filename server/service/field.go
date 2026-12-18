@@ -4,14 +4,20 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/mattermost/mattermost/server/public/pluginapi"
+	"github.com/mattermost/mattermost-plugin-cleanup-manager/server/mmapi"
 	"github.com/mattermost/mattermost-plugin-cleanup-manager/server/logging"
 	"github.com/mattermost/mattermost-plugin-cleanup-manager/server/store"
 	"github.com/mattermost/mattermost-plugin-cleanup-manager/server/types"
 )
 
-func NewFieldService(s store.Store, api *pluginapi.Client) *FieldService {
+func NewFieldService(s store.Store, api *mmapi.Client) *FieldService {
 	return &FieldService{store: s, api: api}
+}
+
+// FieldService manages user attribute fields.
+type FieldService struct {
+	store store.Store
+	api   *mmapi.Client
 }
 
 func (s *FieldService) ListFields(ctx context.Context) ([]*types.Field, error) {

@@ -3,7 +3,7 @@ package logging
 import (
 	"time"
 
-	"github.com/mattermost/mattermost/server/public/pluginapi"
+	"github.com/mattermost/mattermost-plugin-cleanup-manager/server/mmapi"
 )
 
 // Fields are the mandatory key-value pairs for every log entry.
@@ -22,19 +22,19 @@ type Fields struct {
 }
 
 // LogInfo logs an info-level event.
-func LogInfo(api *pluginapi.Client, action string, extraFields ...map[string]string) {
+func LogInfo(api *mmapi.Client, action string, extraFields ...map[string]string) {
 	fields := buildFields(action, "info", extraFields...)
 	api.Log.Info("", fields...)
 }
 
 // LogWarn logs a warn-level event.
-func LogWarn(api *pluginapi.Client, action string, extraFields ...map[string]string) {
+func LogWarn(api *mmapi.Client, action string, extraFields ...map[string]string) {
 	fields := buildFields(action, "warn", extraFields...)
 	api.Log.Warn("", fields...)
 }
 
 // LogError logs an error-level event.
-func LogError(api *pluginapi.Client, action string, extraFields ...map[string]string) {
+func LogError(api *mmapi.Client, action string, extraFields ...map[string]string) {
 	fields := buildFields(action, "error", extraFields...)
 	api.Log.Error("", fields...)
 }

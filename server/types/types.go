@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"time"
 
-	mmodel "github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost-plugin-cleanup-manager/server/mmapi"
 )
 
 // SchemaVersion is the current plugin data schema version.
@@ -170,12 +170,12 @@ func Now() int64 {
 
 // NewID generates a new Mattermost-compatible ID.
 func NewID() string {
-	return mmodel.NewId()
+	return mmapi.NewId()
 }
 
 // IsValidID validates a Mattermost ID.
 func IsValidID(id string) bool {
-	return mmodel.IsValidId(id)
+	return mmapi.IsValidId(id)
 }
 
 // ToJSON marshals a value to JSON with stable encoding.

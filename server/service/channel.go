@@ -2,27 +2,20 @@ package service
 
 import (
 	"context"
-	"errors"
-	"fmt"
-	"strings"
 
-	"github.com/mattermost/mattermost/server/public/model"
-	"github.com/mattermost/mattermost/server/public/pluginapi"
+	"github.com/mattermost/mattermost-plugin-cleanup-manager/server/mmapi"
 	"github.com/mattermost/mattermost-plugin-cleanup-manager/server/logging"
 	"github.com/mattermost/mattermost-plugin-cleanup-manager/server/store"
-	"github.com/mattermost/mattermost-plugin-cleanup-manager/server/types"
 )
 
-var _ = errors.New
-var _ = strings.TrimSpace
 
 // ChannelService handles channel classification and cleanup operations.
 type ChannelService struct {
 	store store.Store
-	api   *pluginapi.Client
+	api   *mmapi.Client
 }
 
-func NewChannelService(s store.Store, api *pluginapi.Client) *ChannelService {
+func NewChannelService(s store.Store, api *mmapi.Client) *ChannelService {
 	return &ChannelService{store: s, api: api}
 }
 
@@ -93,7 +86,7 @@ func (s *ChannelService) classifyChannel(ctx context.Context, channelID string) 
 	if channel.DeleteAt > 0 {
 		info.Category = CategoryArchived
 		info.ArchivedAt = channel.DeleteAt
-	} else if info.MemberCount == 0 && (channel.Type == model.ChannelTypePrivate || channel.Type == model.ChannelTypeGroup) {
+	} else if info.MemberCount == 0 && (channel.Type == mmapi.ChannelTypePrivate || channel.Type == mmapi.ChannelTypeGroup) {
 		info.Category = CategoryInaccessible
 	} else {
 		info.Category = CategoryActive
@@ -115,7 +108,7 @@ func (s *ChannelService) classifyChannel(ctx context.Context, channelID string) 
 
 // GetOrphanedDMs returns direct and group message channels where every other member is deactivated or missing.
 func (s *ChannelService) GetOrphanedDMs(ctx context.Context, userID string) ([]*ChannelInfo, error) {
-	users, err := s.api.User.GetUsers(ctx, pluginapi.UserGetOptions{Inactive: true, Page: 0, PerPage: 1000})
+	users, err := s.api.User.GetUsers(ctx, mmapi.UserGetOptions{Inactive: true, Page: 0, PerPage: 1000})
 	if err != nil {
 		return nil, err
 	}
@@ -133,7 +126,7 @@ func (s *ChannelService) GetOrphanedDMs(ctx context.Context, userID string) ([]*
 			continue
 		}
 		for _, ch := range channels {
-			if ch.Type != model.ChannelTypeDirectMessage && ch.Type != model.ChannelTypeGroup {
+			if ch.Type != mmapi.ChannelTypeDirectMessage && ch.Type != mmapi.ChannelTypeGroup {
 				continue
 			}
 			if seen[ch.ID] {

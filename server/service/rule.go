@@ -5,14 +5,20 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/mattermost/mattermost/server/public/pluginapi"
+	"github.com/mattermost/mattermost-plugin-cleanup-manager/server/mmapi"
 	"github.com/mattermost/mattermost-plugin-cleanup-manager/server/logging"
 	"github.com/mattermost/mattermost-plugin-cleanup-manager/server/store"
 	"github.com/mattermost/mattermost-plugin-cleanup-manager/server/types"
 )
 
-func NewRuleService(s store.Store, api *pluginapi.Client) *RuleService {
+func NewRuleService(s store.Store, api *mmapi.Client) *RuleService {
 	return &RuleService{store: s, api: api}
+}
+
+// RuleService manages badge automation rules and their evaluation.
+type RuleService struct {
+	store store.Store
+	api   *mmapi.Client
 }
 
 func (s *RuleService) ListRules(ctx context.Context) ([]*types.Rule, error) {

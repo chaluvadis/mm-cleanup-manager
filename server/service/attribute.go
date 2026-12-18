@@ -4,14 +4,20 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/mattermost/mattermost/server/public/pluginapi"
+	"github.com/mattermost/mattermost-plugin-cleanup-manager/server/mmapi"
 	"github.com/mattermost/mattermost-plugin-cleanup-manager/server/logging"
 	"github.com/mattermost/mattermost-plugin-cleanup-manager/server/store"
 	"github.com/mattermost/mattermost-plugin-cleanup-manager/server/types"
 )
 
-func NewAttributeService(s store.Store, api *pluginapi.Client) *AttributeService {
+func NewAttributeService(s store.Store, api *mmapi.Client) *AttributeService {
 	return &AttributeService{store: s, api: api}
+}
+
+// AttributeService manages per-user attribute values.
+type AttributeService struct {
+	store store.Store
+	api   *mmapi.Client
 }
 
 func (s *AttributeService) GetAttributes(ctx context.Context, userID string) (*types.UserAttributes, bool, error) {

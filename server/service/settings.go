@@ -4,14 +4,20 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/mattermost/mattermost/server/public/pluginapi"
+	"github.com/mattermost/mattermost-plugin-cleanup-manager/server/mmapi"
 	"github.com/mattermost/mattermost-plugin-cleanup-manager/server/logging"
 	"github.com/mattermost/mattermost-plugin-cleanup-manager/server/store"
 	"github.com/mattermost/mattermost-plugin-cleanup-manager/server/types"
 )
 
-func NewSettingsService(s store.Store, api *pluginapi.Client) *SettingsService {
+func NewSettingsService(s store.Store, api *mmapi.Client) *SettingsService {
 	return &SettingsService{store: s, api: api}
+}
+
+// SettingsService manages plugin settings stored in KV.
+type SettingsService struct {
+	store store.Store
+	api   *mmapi.Client
 }
 
 func (s *SettingsService) GetSettings(ctx context.Context) (*types.Settings, bool, error) {

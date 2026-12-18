@@ -38,12 +38,6 @@ jobs:
       - name: Install pnpm
         run: npm install -g pnpm@12.29.0
 
-      - name: Clone Mattermost server source for Go dependencies
-        run: |
-          git clone --depth 1 --branch v12.2.1 https://github.com/mattermost/server.git /tmp/mattermost-server
-          go mod edit -replace github.com/mattermost/mattermost/server/public=/tmp/mattermost-server/public
-          go mod tidy
-
       - name: Install webapp dependencies
         run: cd webapp && pnpm install --frozen-lockfile
 
@@ -67,7 +61,7 @@ jobs:
 
       - name: Build plugin package
         run: |
-          go build -o server/plugin ./server/main.go
+          go build -o server/plugin ./cmd/plugin/main.go
           cd webapp && pnpm run build
           mkdir -p dist
           tar -czf dist/cleanup-manager-1.0.0.tar.gz plugin.json server/plugin webapp/dist/main.js

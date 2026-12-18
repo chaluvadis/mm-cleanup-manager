@@ -4,6 +4,21 @@ import (
 	"github.com/mattermost/mattermost-plugin-cleanup-manager/server/types"
 )
 
+func (i FieldOptionInput) ToTypes() types.FieldOption {
+	return types.FieldOption{
+		ID:    i.ID,
+		Label: i.Label,
+	}
+}
+
+func (i ConditionInput) ToTypes() types.Condition {
+	return types.Condition{
+		FieldID: i.FieldID,
+		Operator: types.Operator(i.Operator),
+		Value:   i.Value,
+	}
+}
+
 type FieldInput struct {
 	Name        string             `json:"name"`
 	Description string             `json:"description"`

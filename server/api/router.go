@@ -7,8 +7,7 @@ import (
 	"strconv"
 
 	"github.com/gorilla/mux"
-	"github.com/mattermost/mattermost/server/public/model"
-	"github.com/mattermost/mattermost/server/public/pluginapi"
+	"github.com/mattermost/mattermost-plugin-cleanup-manager/server/mmapi"
 	"github.com/mattermost/mattermost-plugin-cleanup-manager/server/logging"
 	"github.com/mattermost/mattermost-plugin-cleanup-manager/server/service"
 	"github.com/mattermost/mattermost-plugin-cleanup-manager/server/types"
@@ -22,7 +21,7 @@ type Router struct {
 	ruleService      *service.RuleService
 	settingsService  *service.SettingsService
 	attributeService *service.AttributeService
-	api              *pluginapi.Client
+	api              *mmapi.Client
 }
 
 func NewRouter(
@@ -33,7 +32,7 @@ func NewRouter(
 	ruleService *service.RuleService,
 	settingsService *service.SettingsService,
 	attributeService *service.AttributeService,
-	api *pluginapi.Client,
+	api *mmapi.Client,
 ) *Router {
 	return &Router{
 		channelService:   channelService,
@@ -96,7 +95,7 @@ func (r *Router) authMiddleware(next http.Handler) http.Handler {
 			return
 		}
 
-		hasPermission, err := r.api.Permission.HasPermissionTo(req.Context(), userID, model.PermissionManageSystem)
+		hasPermission, err := r.api.Permission.HasPermissionTo(req.Context(), userID, mmapi.PermissionManageSystem)
 		if err != nil || !hasPermission {
 			writeError(w, http.StatusForbidden, "insufficient_permissions", "system admin permission required")
 			return
@@ -194,7 +193,7 @@ func (r *Router) handleChannelDeletePrepare(w http.ResponseWriter, req *http.Req
 			continue
 		}
 
-		if ch.Type == model.ChannelTypeDirectMessage || ch.Type == model.ChannelTypeGroup {
+		if ch.Type == mmapi.ChannelTypeDirectMessage || ch.Type == mmapi.ChannelTypeGroup {
 			results = append(results, map[string]interface{}{
 				"channel_id": chID,
 				"error":      "direct and group message channels cannot be permanently deleted",
@@ -215,7 +214,7 @@ func (r *Router) handleChannelDeletePrepare(w http.ResponseWriter, req *http.Req
 			logging.WithStatus("attempt"),
 		)
 
-		opID := fmt.Sprintf("op-%s", model.NewId())
+		opID := fmt.Sprintf("op-%s", mmapi.NewId())
 		_ = opID
 
 		results = append(results, map[string]interface{}{
@@ -339,7 +338,7 @@ func (r *Router) handleUserDeletePrepare(w http.ResponseWriter, req *http.Reques
 			logging.WithStatus("attempt"),
 		)
 
-		opID := fmt.Sprintf("op-%s", model.NewId())
+		opID := fmt.Sprintf("op-%s", mmapi.NewId())
 		_ = opID
 
 		results = append(results, map[string]interface{}{
@@ -373,7 +372,7 @@ func (r *Router) handleCreateField(w http.ResponseWriter, req *http.Request) {
 		Name:        f.Name,
 		Description: f.Description,
 		Type:        types.FieldType(f.Type),
-		Options:     f.Options,
+		Options:     func() []types.FieldOption { opts := make([]types.FieldOption, len(f.Options)); for i, o := range f.Options { opts[i] = o.ToTypes() }; return opts }(),
 		SortOrder:   f.SortOrder,
 	}
 	if err := r.fieldService.CreateField(req.Context(), field, adminID, ""); err != nil {
@@ -396,7 +395,7 @@ func (r *Router) handleUpdateField(w http.ResponseWriter, req *http.Request) {
 		Name:        f.Name,
 		Description: f.Description,
 		Type:        types.FieldType(f.Type),
-		Options:     f.Options,
+		Options:     func() []types.FieldOption { opts := make([]types.FieldOption, len(f.Options)); for i, o := range f.Options { opts[i] = o.ToTypes() }; return opts }(),
 		SortOrder:   f.SortOrder,
 	}
 	if err := r.fieldService.UpdateField(req.Context(), vars["id"], field, adminID, ""); err != nil {
@@ -612,17 +611,17 @@ func (r *Router) handleCreateRule(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	r := &types.Rule{
+	ruleObj := &types.Rule{
 		Name:      rule.Name,
 		Enabled:   rule.Enabled,
 		BadgeID:   rule.BadgeID,
-		Conditions: rule.Conditions,
+		Conditions: func() []types.Condition { conds := make([]types.Condition, len(rule.Conditions)); for i, c := range rule.Conditions { conds[i] = c.ToTypes() }; return conds }(),
 	}
-	if err := r.ruleService.CreateRule(req.Context(), r, adminID, ""); err != nil {
+	if err := r.ruleService.CreateRule(req.Context(), ruleObj, adminID, ""); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid_rule", err.Error())
 		return
 	}
-	writeJSON(w, http.StatusOK, r)
+	writeJSON(w, http.StatusOK, ruleObj)
 }
 
 func (r *Router) handleUpdateRule(w http.ResponseWriter, req *http.Request) {
@@ -634,17 +633,17 @@ func (r *Router) handleUpdateRule(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	r := &types.Rule{
+	ruleObj := &types.Rule{
 		Name:      rule.Name,
 		Enabled:   rule.Enabled,
 		BadgeID:   rule.BadgeID,
-		Conditions: rule.Conditions,
+		Conditions: func() []types.Condition { conds := make([]types.Condition, len(rule.Conditions)); for i, c := range rule.Conditions { conds[i] = c.ToTypes() }; return conds }(),
 	}
-	if err := r.ruleService.UpdateRule(req.Context(), vars["id"], r, adminID, ""); err != nil {
+	if err := r.ruleService.UpdateRule(req.Context(), vars["id"], ruleObj, adminID, ""); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid_rule", err.Error())
 		return
 	}
-	writeJSON(w, http.StatusOK, r)
+	writeJSON(w, http.StatusOK, ruleObj)
 }
 
 func (r *Router) handleDeleteRule(w http.ResponseWriter, req *http.Request) {
