@@ -15,6 +15,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          set -euxo pipefail
           curl -sSL -H "Authorization: Bearer $GITHUB_TOKEN" \
             "https://api.github.com/repos/${{ github.repository }}/zipball/${{ github.sha }}" \
             -o /tmp/repo.zip
@@ -23,6 +24,7 @@ jobs:
           EXTRACTED_DIR=$(ls /tmp/repo-extract/)
           cp -r /tmp/repo-extract/"$EXTRACTED_DIR"/* .
           rm -rf /tmp/repo.zip /tmp/repo-extract
+          ls -la
 
       - name: Set up Go
         uses: actions/setup-go@v5
@@ -59,12 +61,17 @@ jobs:
       - name: Run security audit
         run: cd webapp && pnpm audit --prod
 
-      - name: Build plugin package
+      - name: Build Go server plugin
+        run: go build -o server/plugin ./cmd/plugin/main.go
+
+      - name: Build webapp bundle
+        run: cd webapp && pnpm run build
+
+      - name: Create plugin tarball
         run: |
-          go build -o server/plugin ./cmd/plugin/main.go
-          cd webapp && pnpm run build && cd ..
           mkdir -p dist
           tar -czf dist/cleanup-manager-1.0.0.tar.gz plugin.json server/plugin webapp/dist/main.js
+          ls -la dist/
 
       - name: Upload plugin artifact
         uses: actions/upload-artifact@v4
@@ -93,6 +100,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          set -euxo pipefail
           curl -sSL -H "Authorization: Bearer $GITHUB_TOKEN" \
             "https://api.github.com/repos/${{ github.repository }}/zipball/${{ github.sha }}" \
             -o /tmp/repo.zip
@@ -101,6 +109,7 @@ jobs:
           EXTRACTED_DIR=$(ls /tmp/repo-extract/)
           cp -r /tmp/repo-extract/"$EXTRACTED_DIR"/* .
           rm -rf /tmp/repo.zip /tmp/repo-extract
+          ls -la
 
       - name: Download plugin artifact
         uses: actions/download-artifact@v4
