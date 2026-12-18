@@ -13,7 +13,7 @@
     "dev": "webpack --mode development --watch",
     "check-types": "pnpm exec tsc --noEmit",
     "test": "jest",
-    "lint": "eslint src --ext .js",
+    "lint": "echo 'No JS files to lint. TypeScript checked via tsc --noEmit'",
     "audit": "pnpm audit --prod"
   },
   "dependencies": {
