@@ -1,8 +1,7 @@
-import React, { useState, useCallback, useEffect } from 'react';
-import { useIntl, FormattedMessage } from 'react-intl';
+import { useState, useCallback, useEffect } from 'react';
+import { FormattedMessage } from 'react-intl';
 import {
   Button,
-  Spinner,
   ErrorMessage,
   TextInput,
   Select,
@@ -12,7 +11,6 @@ import {
 import {
   listRules,
   createRule,
-  updateRule,
   deleteRule,
   enableRule,
   disableRule,
@@ -28,7 +26,6 @@ interface BadgeAutomationTabProps {
 }
 
 export function BadgeAutomationTab({ showToast }: BadgeAutomationTabProps) {
-  const intl = useIntl();
   const [rules, setRules] = useState<Rule[]>([]);
   const [badges, setBadges] = useState<Badge[]>([]);
   const [fields, setFields] = useState<Field[]>([]);
@@ -114,15 +111,13 @@ export function BadgeAutomationTab({ showToast }: BadgeAutomationTabProps) {
     } catch (err: any) {
       setError(err.message || 'Failed to delete rule');
     }
-  };
-
-  return (
+  };  return (
     <div className="CleanupManager-BadgeAutomation">
       <h2 className="CleanupManager-BadgeAutomation__title">
         <FormattedMessage id="cleanup_manager.badge_automation.title" defaultMessage="Badge Automation" />
       </h2>
 
-      {error && <ErrorMessage title="Error" message={error} />}
+      {error && <ErrorMessage message={error} />}
 
       <div className="CleanupManager-BadgeAutomation__create">
         <TextInput

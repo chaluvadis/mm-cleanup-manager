@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { useIntl, FormattedMessage } from 'react-intl';
 import {
   SearchInput,
@@ -6,14 +6,10 @@ import {
   Checkbox,
   Button,
   Spinner,
-  EmptyState,
   ErrorMessage,
-  ProgressBar,
-  SectionNotice,
 } from '@mattermost/compass-ui';
-import { WithTooltip } from '@mattermost/shared/components/tooltip';
 
-import { classifyChannels, getOrphanedDMs, prepareChannelDelete } from '../client';
+import { classifyChannels, prepareChannelDelete } from '../client';
 import type { ChannelInfo } from '../client';
 
 import './ChannelCleanupTab.css';
@@ -37,21 +33,19 @@ interface ChannelCleanupTabProps {
   showToast: (message: string, type: 'success' | 'error') => void;
 }
 
+type DeleteResult = { channel_id: string; status: 'deleted' | 'failed' | 'skipped'; reason: string };
+
 export function ChannelCleanupTab({ channelDeletionEnabled, showToast }: ChannelCleanupTabProps) {
   const intl = useIntl();
   const [channels, setChannels] = useState<ChannelInfo[]>([]);
-  const [orphanedDMs, setOrphanedDMs] = useState<ChannelInfo[]>([]);
   const [loading, setLoading] = useState(false);
-  const [classified, setClassified] = useState<Record<string, ChannelInfo>>({});
   const [searchTerm, setSearchTerm] = useState('');
   const [filterCategory, setFilterCategory] = useState<string>('');
-  const [filterTeam, setFilterTeam] = useState<string>('');
   const [filterType, setFilterType] = useState<string>('');
-  const [page, setPage] = useState(0);
   const [perPage] = useState(50);
   const [selectedChannelIds, setSelectedChannelIds] = useState<Set<string>>(new Set());
   const [deleting, setDeleting] = useState<Set<string>>(new Set());
-  const [results, setResults] = useState<Array<{ channel_id: string; status: 'deleted' | 'failed' | 'skipped'; reason?: string }>>([]);
+  const [results, setResults] = useState<DeleteResult[]>([]);
   const [confirmText, setConfirmText] = useState('');
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [confirmChannelId, setConfirmChannelId] = useState<string | null>(null);
@@ -63,16 +57,6 @@ export function ChannelCleanupTab({ channelDeletionEnabled, showToast }: Channel
     try {
       const response = await classifyChannels([]);
       const allChannels = response.channels || [];
-
-      const orphanedResponse = await getOrphanedDMs();
-      const orphaned = orphanedResponse.channels || [];
-      setOrphanedDMs(orphaned);
-
-      const classifiedMap: Record<string, ChannelInfo> = {};
-      allChannels.forEach((ch) => {
-        classifiedMap[ch.id] = ch;
-      });
-      setClassified(classifiedMap);
       setChannels(allChannels);
     } catch (err: any) {
       setError(err.message || 'Failed to load channels');
@@ -98,7 +82,7 @@ export function ChannelCleanupTab({ channelDeletionEnabled, showToast }: Channel
     return true;
   });
 
-  const totalPages = Math.ceil(filteredChannels.length / perPage);
+  const page = 0;
   const paginated = filteredChannels.slice(page * perPage, (page + 1) * perPage);
 
   const isSelected = (id: string) => selectedChannelIds.has(id);
@@ -141,7 +125,7 @@ export function ChannelCleanupTab({ channelDeletionEnabled, showToast }: Channel
         showToast('Channel delete prepared. Perform delete in browser.', 'success');
       }
     } catch (err: any) {
-      setResults((prev) => [...prev, { channel_id: confirmChannelId, status: 'failed', reason: err.message }]);
+      setResults((prev) => [...prev, { channel_id: confirmChannelId, status: 'failed', reason: err.message } as DeleteResult]);
       showToast(err.message || 'Delete failed', 'error');
     } finally {
       setDeleting((prev) => {
@@ -160,7 +144,8 @@ export function ChannelCleanupTab({ channelDeletionEnabled, showToast }: Channel
     try {
       const response = await prepareChannelDelete(ids);
       const results = response.results || [];
-      setResults((prev) => [...prev, ...results.map((r: any) => ({ channel_id: r.channel_id, status: r.error ? 'failed' : 'skipped', reason: r.error }))]);
+      const mapped = results.map((r: any) => ({ channel_id: r.channel_id, status: (r.error ? 'failed' : 'skipped') as 'deleted' | 'failed' | 'skipped', reason: r.error || '' }));
+      setResults((prev) => [...prev, ...mapped]);
       showToast(`Prepared ${results.length} channels for deletion`, 'success');
       setSelectedChannelIds(new Set());
     } catch (err: any) {
@@ -174,7 +159,7 @@ export function ChannelCleanupTab({ channelDeletionEnabled, showToast }: Channel
         <FormattedMessage id="cleanup_manager.channel_cleanup.title" defaultMessage="Channel Cleanup" />
       </h2>
 
-      {error && <ErrorMessage title="Error" message={error} />}
+      {error && <ErrorMessage message={error} />}
 
       <div className="CleanupManager-ChannelCleanup__search">
         <SearchInput
@@ -247,13 +232,6 @@ export function ChannelCleanupTab({ channelDeletionEnabled, showToast }: Channel
                 </td>
                 <td>{ch.member_count}</td>
                 <td>
-                  {isDM && (
-                    <WithTooltip content="Direct and group message channels cannot be permanently deleted">
-                      <Button emphasis="Secondary" disabled>
-                        <FormattedMessage id="cleanup_manager.channel_cleanup.button.delete" defaultMessage="Delete" />
-                      </Button>
-                    </WithTooltip>
-                  )}
                   {!isDM && channelDeletionEnabled && !deleting.has(ch.id) && (
                     <Button destructive size="Small" onClick={() => handleDelete(ch.id)}>
                       <FormattedMessage id="cleanup_manager.channel_cleanup.button.delete" defaultMessage="Delete" />
@@ -279,16 +257,6 @@ export function ChannelCleanupTab({ channelDeletionEnabled, showToast }: Channel
         </div>
       )}
 
-      {orphanedDMs.length > 0 && (
-        <SectionNotice type="info">
-          <FormattedMessage
-            id="cleanup_manager.channel_cleanup.orphaned_dms"
-            defaultMessage="{count} direct/group message channels have no active members and cannot be deleted through this plugin."
-            values={{ count: orphanedDMs.length }}
-          />
-        </SectionNotice>
-      )}
-
       {results.length > 0 && (
         <div className="CleanupManager-ChannelCleanup__results">
           <h3>Results</h3>
@@ -305,7 +273,7 @@ export function ChannelCleanupTab({ channelDeletionEnabled, showToast }: Channel
                 <tr key={r.channel_id}>
                   <td>{r.channel_id}</td>
                   <td>{r.status}</td>
-                  <td>{r.reason || '-'}</td>
+                  <td>{r.reason}</td>
                 </tr>
               ))}
             </tbody>

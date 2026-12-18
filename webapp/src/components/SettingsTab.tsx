@@ -1,9 +1,8 @@
-import React, { useState, useCallback, useEffect } from 'react';
-import { useIntl, FormattedMessage } from 'react-intl';
+import { useState, useCallback, useEffect } from 'react';
+import { FormattedMessage } from 'react-intl';
 import {
   Button,
   TextInput,
-  Switch,
   Select,
 } from '@mattermost/compass-ui';
 
@@ -17,7 +16,6 @@ interface SettingsTabProps {
 }
 
 export function SettingsTab({ showToast }: SettingsTabProps) {
-  const intl = useIntl();
   const [settings, setSettingsState] = useState<Settings>({
     default_page_size: 50,
     inactivity_threshold_days: 90,

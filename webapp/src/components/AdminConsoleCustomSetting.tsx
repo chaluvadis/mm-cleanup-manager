@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useIntl, FormattedMessage } from 'react-intl';
 import {
   AdminConsoleHeader,
@@ -11,7 +11,6 @@ import {
   ErrorMessage,
   Toast,
   Button,
-  Icon,
 } from '@mattermost/compass-ui';
 
 import { getStatus } from '../client';
@@ -37,7 +36,6 @@ export interface AdminConsoleCustomSettingProps {
 }
 
 export function AdminConsoleCustomSetting({ onPluginStatusChange }: AdminConsoleCustomSettingProps = {}) {
-  const intl = useIntl();
   const [activeTab, setActiveTab] = useState(TAB_CHANNELS);
   const [status, setStatus] = useState<StatusResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -71,12 +69,12 @@ export function AdminConsoleCustomSetting({ onPluginStatusChange }: AdminConsole
   const isChannelDeletionEnabled = status?.channel_deletion_enabled || false;
   const isUserDeletionEnabled = status?.user_deletion_enabled || false;
 
+  const intl = useIntl();
+
   if (loading) {
     return (
-      <AdminPanel className="CleanupManager-AdminPanel">
-        <AdminPanelHeader>
-          <AdminConsoleHeader title={intl.formatMessage({ id: 'cleanup_manager.admin_console_header' })} />
-        </AdminPanelHeader>
+      <AdminPanel title="Cleanup Manager">
+        <AdminPanelHeader titleId="cleanup_manager.admin_console_header" title="Cleanup Manager" />
         <Spinner />
       </AdminPanel>
     );
@@ -84,43 +82,37 @@ export function AdminConsoleCustomSetting({ onPluginStatusChange }: AdminConsole
 
   if (error) {
     return (
-      <AdminPanel className="CleanupManager-AdminPanel">
-        <AdminPanelHeader>
-          <AdminConsoleHeader title={intl.formatMessage({ id: 'cleanup_manager.admin_console_header' })} />
-        </AdminPanelHeader>
-        <ErrorMessage title={intl.formatMessage({ id: 'cleanup_manager.common.error' })} message={error} />
+      <AdminPanel title="Cleanup Manager">
+        <AdminPanelHeader titleId="cleanup_manager.admin_console_header" title="Cleanup Manager" />
+        <ErrorMessage message={error} />
       </AdminPanel>
     );
   }
 
   return (
-    <AdminPanel className="CleanupManager-AdminPanel">
-      <AdminPanelHeader>
-        <AdminConsoleHeader title={intl.formatMessage({ id: 'cleanup_manager.admin_console_header' })} />
-      </AdminPanelHeader>
+    <AdminPanel title="Cleanup Manager">
+      <AdminPanelHeader titleId="cleanup_manager.admin_console_header" title="Cleanup Manager" />
 
-      <SectionNotice type="info">
-        <FormattedMessage
-          id="cleanup_manager.status.strip.title"
-          defaultMessage="Deletion Settings"
-          values={{
-            channel: isChannelDeletionEnabled ? intl.formatMessage({ id: 'cleanup_manager.status.enabled' }) : intl.formatMessage({ id: 'cleanup_manager.status.disabled' }),
-            user: isUserDeletionEnabled ? intl.formatMessage({ id: 'cleanup_manager.status.enabled' }) : intl.formatMessage({ id: 'cleanup_manager.status.disabled' }),
-          }}
-        />
-        {!isChannelDeletionEnabled && (
-          <span>
-            {intl.formatMessage({ id: 'cleanup_manager.status.channel_deletion' })}
-            <code>MM_SERVICESETTINGS_ENABLEAPICHANNELDELETION=true</code>
-          </span>
-        )}
-        {!isUserDeletionEnabled && (
-          <span>
-            {intl.formatMessage({ id: 'cleanup_manager.status.user_deletion' })}
-            <code>MM_SERVICESETTINGS_ENABLEAPIUSERDELETION=true</code>
-          </span>
-        )}
-      </SectionNotice>
+      <SectionNotice
+        type="Info"
+        title={intl.formatMessage({ id: 'cleanup_manager.status.strip.title', defaultMessage: 'Deletion Settings' })}
+        description={
+          <>
+            {!isChannelDeletionEnabled && (
+              <span>
+                {intl.formatMessage({ id: 'cleanup_manager.status.channel_deletion' })}
+                <code>MM_SERVICESETTINGS_ENABLEAPICHANNELDELETION=true</code>
+              </span>
+            )}
+            {!isUserDeletionEnabled && (
+              <span>
+                {intl.formatMessage({ id: 'cleanup_manager.status.user_deletion' })}
+                <code>MM_SERVICESETTINGS_ENABLEAPIUSERDELETION=true</code>
+              </span>
+            )}
+          </>
+        }
+      />
 
       <Tabs
         tabs={[
@@ -144,9 +136,9 @@ export function AdminConsoleCustomSetting({ onPluginStatusChange }: AdminConsole
 
       {toast && (
         <Toast
-          type={toast.type === 'success' ? 'success' : 'error'}
+          type={toast.type === 'success' ? 'Success' : 'Danger'}
           message={toast.message}
-          onClose={() => setToast(null)}
+          onDismiss={() => setToast(null)}
         />
       )}
 

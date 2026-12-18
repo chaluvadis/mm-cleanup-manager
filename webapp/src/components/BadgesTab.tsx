@@ -1,14 +1,11 @@
-import React, { useState, useCallback, useEffect } from 'react';
-import { useIntl, FormattedMessage } from 'react-intl';
+import { useState, useCallback, useEffect } from 'react';
+import { FormattedMessage } from 'react-intl';
 import {
   Button,
-  Spinner,
   ErrorMessage,
   TextInput,
   TextArea,
   Switch,
-  Select,
-  Tag,
 } from '@mattermost/compass-ui';
 
 import {
@@ -16,8 +13,6 @@ import {
   createBadge,
   updateBadge,
   deleteBadge,
-  assignBadge,
-  removeBadge,
 } from '../client';
 import type { Badge } from '../client';
 
@@ -28,7 +23,6 @@ interface BadgesTabProps {
 }
 
 export function BadgesTab({ showToast }: BadgesTabProps) {
-  const intl = useIntl();
   const [badges, setBadges] = useState<Badge[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -87,33 +81,13 @@ export function BadgesTab({ showToast }: BadgesTabProps) {
     } catch (err: any) {
       setError(err.message || 'Failed to delete badge');
     }
-  };
-
-  const handleAssignBadge = async (userId: string, badgeId: string) => {
-    try {
-      await assignBadge(userId, badgeId);
-      showToast('Badge assigned', 'success');
-    } catch (err: any) {
-      setError(err.message || 'Failed to assign badge');
-    }
-  };
-
-  const handleRemoveBadge = async (userId: string, badgeId: string) => {
-    try {
-      await removeBadge(userId, badgeId);
-      showToast('Badge removed', 'success');
-    } catch (err: any) {
-      setError(err.message || 'Failed to remove badge');
-    }
-  };
-
-  return (
+  };  return (
     <div className="CleanupManager-Badges">
       <h2 className="CleanupManager-Badges__title">
         <FormattedMessage id="cleanup_manager.badges.title" defaultMessage="Badges" />
       </h2>
 
-      {error && <ErrorMessage title="Error" message={error} />}
+      {error && <ErrorMessage message={error} />}
 
       <div className="CleanupManager-Badges__create">
         <TextInput

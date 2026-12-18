@@ -1,7 +1,5 @@
 import { Client4 } from 'mattermost-redux/client';
-import { General } from 'mattermost-redux/constants';
 
-const PLUGIN_ID = 'cleanup-manager';
 const API_BASE = '/plugins/cleanup-manager/api/v1';
 
 export function getPluginURL(path: string): string {
@@ -52,7 +50,7 @@ export async function getJSON(path: string): Promise<unknown> {
   return response.json();
 }
 
-export async function postJSON(path: string, body: unknown): Promise<unknown> {
+export async function postJSON(path: string, body?: unknown): Promise<unknown> {
   const response = await request('POST', path, body);
   return response.json();
 }

@@ -1,23 +1,20 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { useIntl, FormattedMessage } from 'react-intl';
 import {
-  SearchInput,
   Select,
   Button,
   Spinner,
   ErrorMessage,
   TextInput,
   TextArea,
-  Switch,
 } from '@mattermost/compass-ui';
 
 import {
   listFields,
   createField,
-  updateField,
   deleteField,
   getUserAttributes,
-  setUserAttributes,
+  setUserAttributes as apiSetUserAttributes,
   type Field as FieldType,
 } from '../client';
 
@@ -33,7 +30,7 @@ export function UserAttributesTab({ showToast }: UserAttributesTabProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedUserId, setSelectedUserId] = useState<string>('');
-  const [userAttributes, setUserAttributes] = useState<{ attributes: Record<string, string>; badges: any[] }>({ attributes: {}, badges: [] });
+  const [userAttributes, setUserAttributesState] = useState<{ attributes: Record<string, string>; badges: any[] }>({ attributes: {}, badges: [] });
   const [attrLoading, setAttrLoading] = useState(false);
   const [newFieldName, setNewFieldName] = useState('');
   const [newFieldDesc, setNewFieldDesc] = useState('');
@@ -74,7 +71,7 @@ export function UserAttributesTab({ showToast }: UserAttributesTabProps) {
     setAttrLoading(true);
     try {
       const response = await getUserAttributes(selectedUserId);
-      setUserAttributes(response || { attributes: {}, badges: [] });
+      setUserAttributesState(response || { attributes: {}, badges: [] });
     } catch (err: any) {
       setError(err.message || 'Failed to load user attributes');
     } finally {
@@ -85,7 +82,7 @@ export function UserAttributesTab({ showToast }: UserAttributesTabProps) {
   const handleSaveAttributes = async () => {
     if (!selectedUserId) return;
     try {
-      await setUserAttributes(selectedUserId, userAttributes.attributes);
+      await apiSetUserAttributes(selectedUserId, userAttributes.attributes);
       showToast('Attributes saved', 'success');
     } catch (err: any) {
       setError(err.message || 'Failed to save attributes');
@@ -98,7 +95,7 @@ export function UserAttributesTab({ showToast }: UserAttributesTabProps) {
         <FormattedMessage id="cleanup_manager.user_attributes.title" defaultMessage="User Attributes" />
       </h2>
 
-      {error && <ErrorMessage title="Error" message={error} />}
+      {error && <ErrorMessage message={error} />}
 
       <div className="CleanupManager-UserAttributes__section">
         <h3>Fields</h3>
@@ -186,7 +183,7 @@ export function UserAttributesTab({ showToast }: UserAttributesTabProps) {
                       <TextInput
                         value={value}
                         onChange={(e) => {
-                          setUserAttributes((prev) => ({
+                          setUserAttributesState((prev) => ({
                             ...prev,
                             attributes: { ...prev.attributes, [key]: e.target.value },
                           }));

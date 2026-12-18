@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { useIntl, FormattedMessage } from 'react-intl';
 import {
   SearchInput,
@@ -6,11 +6,9 @@ import {
   Button,
   Spinner,
   ErrorMessage,
-  SectionNotice,
   Checkbox,
   Switch,
 } from '@mattermost/compass-ui';
-import { WithTooltip } from '@mattermost/shared/components/tooltip';
 
 import {
   listUsers,
@@ -25,6 +23,8 @@ interface UserCleanupTabProps {
   showToast: (message: string, type: 'success' | 'error') => void;
 }
 
+type DeleteResult = { user_id: string; username: string; status: 'deleted' | 'failed' | 'skipped' | 'partial'; reason: string };
+
 export function UserCleanupTab({ userDeletionEnabled, showToast }: UserCleanupTabProps) {
   const intl = useIntl();
   const [users, setUsers] = useState<UserInfo[]>([]);
@@ -33,11 +33,10 @@ export function UserCleanupTab({ userDeletionEnabled, showToast }: UserCleanupTa
   const [searchTerm, setSearchTerm] = useState('');
   const [filter, setFilter] = useState<string>('');
   const [showBots, setShowBots] = useState(false);
-  const [page, setPage] = useState(0);
   const [perPage] = useState(50);
   const [selectedUserIds, setSelectedUserIds] = useState<Set<string>>(new Set());
   const [deleting, setDeleting] = useState<Set<string>>(new Set());
-  const [results, setResults] = useState<Array<{ user_id: string; username: string; status: 'deleted' | 'failed' | 'partial'; reason?: string }>>([]);
+  const [results, setResults] = useState<DeleteResult[]>([]);
   const [confirmText, setConfirmText] = useState('');
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [confirmUserId, setConfirmUserId] = useState<string | null>(null);
@@ -46,14 +45,14 @@ export function UserCleanupTab({ userDeletionEnabled, showToast }: UserCleanupTa
     setLoading(true);
     setError(null);
     try {
-      const response = await listUsers(filter, page, perPage, showBots);
+      const response = await listUsers(filter, 0, perPage, showBots);
       setUsers(response.users || []);
     } catch (err: any) {
       setError(err.message || 'Failed to load users');
     } finally {
       setLoading(false);
     }
-  }, [filter, page, perPage, showBots]);
+  }, [filter, perPage, showBots]);
 
   useEffect(() => {
     loadUsers();
@@ -71,7 +70,7 @@ export function UserCleanupTab({ userDeletionEnabled, showToast }: UserCleanupTa
     return true;
   });
 
-  const totalPages = Math.ceil(filteredUsers.length / perPage);
+  const page = 0;
   const paginated = filteredUsers.slice(page * perPage, (page + 1) * perPage);
 
   const isSelected = (id: string) => selectedUserIds.has(id);
@@ -95,7 +94,7 @@ export function UserCleanupTab({ userDeletionEnabled, showToast }: UserCleanupTa
     }
   };
 
-  const handleDelete = async (userId: string, username: string) => {
+  const handleDelete = async (userId: string, _username: string) => {
     setConfirmUserId(userId);
     setConfirmText('');
     setConfirmOpen(true);
@@ -110,14 +109,14 @@ export function UserCleanupTab({ userDeletionEnabled, showToast }: UserCleanupTa
       const response = await prepareUserDelete([confirmUserId]);
       const result = response.results?.[0];
       if (result?.error) {
-        setResults((prev) => [...prev, { user_id: confirmUserId, username: '', status: 'failed', reason: result.error }]);
+        setResults((prev) => [...prev, { user_id: confirmUserId, username: '', status: 'failed', reason: result.error || '' }]);
         showToast(result.error, 'error');
       } else {
         setResults((prev) => [...prev, { user_id: confirmUserId, username: '', status: 'skipped', reason: 'Pending verification' }]);
         showToast('User delete prepared. Perform delete in browser.', 'success');
       }
     } catch (err: any) {
-      setResults((prev) => [...prev, { user_id: confirmUserId, username: '', status: 'failed', reason: err.message }]);
+      setResults((prev) => [...prev, { user_id: confirmUserId, username: '', status: 'failed', reason: err.message || '' } as DeleteResult]);
       showToast(err.message || 'Delete failed', 'error');
     } finally {
       setDeleting((prev) => {
@@ -136,7 +135,8 @@ export function UserCleanupTab({ userDeletionEnabled, showToast }: UserCleanupTa
     try {
       const response = await prepareUserDelete(ids);
       const results = response.results || [];
-      setResults((prev) => [...prev, ...results.map((r: any) => ({ user_id: r.user_id, username: r.username || '', status: r.error ? 'failed' : 'skipped', reason: r.error }))]);
+      const mapped = results.map((r: any) => ({ user_id: r.user_id, username: r.username || '', status: (r.error ? 'failed' : 'skipped') as 'deleted' | 'failed' | 'partial', reason: r.error || '' }));
+      setResults((prev) => [...prev, ...mapped]);
       showToast(`Prepared ${results.length} users for deletion`, 'success');
       setSelectedUserIds(new Set());
     } catch (err: any) {
@@ -150,7 +150,7 @@ export function UserCleanupTab({ userDeletionEnabled, showToast }: UserCleanupTa
         <FormattedMessage id="cleanup_manager.user_cleanup.title" defaultMessage="User Cleanup" />
       </h2>
 
-      {error && <ErrorMessage title="Error" message={error} />}
+      {error && <ErrorMessage message={error} />}
 
       <div className="CleanupManager-UserCleanup__search">
         <SearchInput
