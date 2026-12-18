@@ -60,6 +60,7 @@ type UserClient interface {
 	Get(ctx context.Context, userID string) (*User, error)
 	GetUsers(ctx context.Context, opts UserGetOptions) ([]*User, error)
 	GetSystemAdmins(ctx context.Context, page int, perPage int) ([]*User, error)
+	Delete(ctx context.Context, userID string) error
 }
 
 // UserGetOptions for filtering user lists.
@@ -100,6 +101,7 @@ func (u *User) State() string {
 // ChannelClient interface for channel operations.
 type ChannelClient interface {
 	Get(ctx context.Context, channelID string, includeDeleted bool) (*Channel, error)
+	Unarchive(ctx context.Context, channelID string) error
 	GetMembers(ctx context.Context, channelID string, offset int, limit int) ([]*ChannelMember, error)
 	GetChannelsForTeamForUser(ctx context.Context, teamID string, userID string, includeDeleted bool) ([]*Channel, error)
 }

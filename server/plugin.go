@@ -95,6 +95,7 @@ func (p *Plugin) OnActivate() error {
 		ruleService,
 		settingsService,
 		attributeService,
+		kvStore,
 		p.api,
 	)
 	p.router = router.Route()

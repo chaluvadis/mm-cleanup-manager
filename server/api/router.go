@@ -7,9 +7,10 @@ import (
 	"strconv"
 
 	"github.com/gorilla/mux"
-	"github.com/mattermost/mattermost-plugin-cleanup-manager/server/mmapi"
 	"github.com/mattermost/mattermost-plugin-cleanup-manager/server/logging"
+	"github.com/mattermost/mattermost-plugin-cleanup-manager/server/mmapi"
 	"github.com/mattermost/mattermost-plugin-cleanup-manager/server/service"
+	"github.com/mattermost/mattermost-plugin-cleanup-manager/server/store"
 	"github.com/mattermost/mattermost-plugin-cleanup-manager/server/types"
 )
 
@@ -21,6 +22,7 @@ type Router struct {
 	ruleService      *service.RuleService
 	settingsService  *service.SettingsService
 	attributeService *service.AttributeService
+	kvStore          store.Store
 	api              *mmapi.Client
 }
 
@@ -32,6 +34,7 @@ func NewRouter(
 	ruleService *service.RuleService,
 	settingsService *service.SettingsService,
 	attributeService *service.AttributeService,
+	kvStore store.Store,
 	api *mmapi.Client,
 ) *Router {
 	return &Router{
@@ -42,6 +45,7 @@ func NewRouter(
 		ruleService:      ruleService,
 		settingsService:  settingsService,
 		attributeService: attributeService,
+		kvStore:          kvStore,
 		api:              api,
 	}
 }
@@ -105,14 +109,14 @@ func (r *Router) authMiddleware(next http.Handler) http.Handler {
 	})
 }
 
-func writeJSON(w http.ResponseWriter, status int, v interface{}) {
+func writeJSON(w http.ResponseWriter, status int, v interface{}) error {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(v)
+	return json.NewEncoder(w).Encode(v)
 }
 
 func writeError(w http.ResponseWriter, status int, code, message string) {
-	writeJSON(w, status, map[string]interface{}{
+	_ = writeJSON(w, status, map[string]interface{}{
 		"error": map[string]string{
 			"code":    code,
 			"message": message,
@@ -128,7 +132,7 @@ func (r *Router) handleStatus(w http.ResponseWriter, req *http.Request) {
 	}
 
 	config := r.api.Config.GetConfig()
-	writeJSON(w, http.StatusOK, map[string]interface{}{
+	_ = writeJSON(w, http.StatusOK, map[string]interface{}{
 		"schema_version":         1,
 		"plugin_version":         "1.0.0",
 		"settings":               st,
@@ -152,7 +156,7 @@ func (r *Router) handleClassifyChannels(w http.ResponseWriter, req *http.Request
 		return
 	}
 
-	writeJSON(w, http.StatusOK, map[string]interface{}{"channels": infos})
+	_ = writeJSON(w, http.StatusOK, map[string]interface{}{"channels": infos})
 }
 
 func (r *Router) handleOrphanedDMs(w http.ResponseWriter, req *http.Request) {
@@ -163,7 +167,7 @@ func (r *Router) handleOrphanedDMs(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	writeJSON(w, http.StatusOK, map[string]interface{}{"channels": infos})
+	_ = writeJSON(w, http.StatusOK, map[string]interface{}{"channels": infos})
 }
 
 func (r *Router) handleChannelDeletePrepare(w http.ResponseWriter, req *http.Request) {
@@ -215,7 +219,27 @@ func (r *Router) handleChannelDeletePrepare(w http.ResponseWriter, req *http.Req
 		)
 
 		opID := fmt.Sprintf("op-%s", mmapi.NewId())
-		_ = opID
+
+		if err := r.kvStore.SetOp(req.Context(), &types.OpRecord{
+			ID:         opID,
+			Type:       "channel",
+			TargetID:   chID,
+			TargetName: ch.DisplayName,
+			Status:     "pending",
+			CreatedAt:  types.Now(),
+			ExpiresAt:  types.Now() + 7*24*60*60*1000,
+		}); err != nil {
+			logging.LogError(r.api, "op_record_create_failed",
+				logging.WithAdmin(adminID),
+				logging.WithTarget("channel", chID, ch.DisplayName),
+				logging.WithError(err.Error()),
+			)
+			results = append(results, map[string]interface{}{
+				"channel_id": chID,
+				"error":      "failed to create operation record",
+			})
+			continue
+		}
 
 		results = append(results, map[string]interface{}{
 			"channel_id":   chID,
@@ -224,7 +248,7 @@ func (r *Router) handleChannelDeletePrepare(w http.ResponseWriter, req *http.Req
 		})
 	}
 
-	writeJSON(w, http.StatusOK, map[string]interface{}{"results": results})
+	_ = writeJSON(w, http.StatusOK, map[string]interface{}{"results": results})
 }
 
 func (r *Router) handleOperationUnarchive(w http.ResponseWriter, req *http.Request) {
@@ -232,20 +256,58 @@ func (r *Router) handleOperationUnarchive(w http.ResponseWriter, req *http.Reque
 	opID := vars["op_id"]
 	adminID := req.Header.Get("Mattermost-User-Id")
 
-	logging.LogWarn(r.api, "channel_unarchived_for_deletion",
+	op, _, err := r.kvStore.GetOp(req.Context(), opID)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "internal_error", err.Error())
+		return
+	}
+	if op == nil {
+		writeError(w, http.StatusNotFound, "not_found", "operation not found")
+		return
+	}
+
+	if err := r.api.Channel.Unarchive(req.Context(), op.TargetID); err != nil {
+		logging.LogError(r.api, "channel_unarchive_failed",
+			logging.WithAdmin(adminID),
+			logging.WithTarget("channel", op.TargetID, op.TargetName),
+			logging.WithError(err.Error()),
+		)
+		writeError(w, http.StatusInternalServerError, "internal_error", err.Error())
+		return
+	}
+
+	op.Status = "unarchived"
+	if err := r.kvStore.SetOp(req.Context(), op); err != nil {
+		logging.LogError(r.api, "op_record_update_failed",
+			logging.WithAdmin(adminID),
+			logging.WithError(err.Error()),
+		)
+	}
+
+	logging.LogInfo(r.api, "channel_unarchived_for_deletion",
 		logging.WithAdmin(adminID),
-		logging.WithTarget("operation", opID, ""),
+		logging.WithTarget("channel", op.TargetID, op.TargetName),
 		logging.WithSource("manual"),
-		logging.WithStatus("attempt"),
+		logging.WithStatus("success"),
 	)
 
-	writeJSON(w, http.StatusOK, map[string]interface{}{"status": "unarchived"})
+	_ = writeJSON(w, http.StatusOK, map[string]interface{}{"status": "unarchived"})
 }
 
 func (r *Router) handleOperationVerify(w http.ResponseWriter, req *http.Request) {
 	vars := mux.Vars(req)
 	opID := vars["op_id"]
 	adminID := req.Header.Get("Mattermost-User-Id")
+
+	op, _, err := r.kvStore.GetOp(req.Context(), opID)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "internal_error", err.Error())
+		return
+	}
+	if op == nil {
+		writeError(w, http.StatusNotFound, "not_found", "operation not found")
+		return
+	}
 
 	var request struct {
 		StatusCode int    `json:"status_code"`
@@ -256,14 +318,46 @@ func (r *Router) handleOperationVerify(w http.ResponseWriter, req *http.Request)
 		return
 	}
 
-	logging.LogWarn(r.api, "channel_deletion_verification_deferred",
-		logging.WithAdmin(adminID),
-		logging.WithTarget("operation", opID, ""),
-		logging.WithSource("deferred_verification"),
-		logging.WithStatus("attempt"),
-	)
+	verified := false
+	switch op.Type {
+	case "channel":
+		_, getErr := r.api.Channel.Get(req.Context(), op.TargetID, true)
+		if getErr != nil {
+			verified = true
+		}
+	case "user":
+		_, getErr := r.api.User.Get(req.Context(), op.TargetID)
+		if getErr != nil {
+			verified = true
+		}
+	}
 
-	writeJSON(w, http.StatusOK, map[string]interface{}{"verified": true})
+	op.Status = "verified"
+	if err := r.kvStore.SetOp(req.Context(), op); err != nil {
+		logging.LogError(r.api, "op_record_update_failed",
+			logging.WithAdmin(adminID),
+			logging.WithError(err.Error()),
+		)
+	}
+
+	if verified {
+		logging.LogInfo(r.api, "channel_deletion_verified",
+			logging.WithAdmin(adminID),
+			logging.WithTarget(op.Type, op.TargetID, op.TargetName),
+			logging.WithSource("manual"),
+			logging.WithStatus("success"),
+		)
+	} else {
+		logging.LogWarn(r.api, "channel_deletion_verification_failed",
+			logging.WithAdmin(adminID),
+			logging.WithTarget(op.Type, op.TargetID, op.TargetName),
+			logging.WithSource("manual"),
+			logging.WithStatus("failed"),
+			logging.WithError(request.ErrorMsg),
+		)
+	}
+
+	_ = writeJSON(w, http.StatusOK, map[string]interface{}{"verified": verified})
 }
 
 func (r *Router) handleListUsers(w http.ResponseWriter, req *http.Request) {
@@ -282,7 +376,7 @@ func (r *Router) handleListUsers(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	writeJSON(w, http.StatusOK, map[string]interface{}{"users": users})
+	_ = writeJSON(w, http.StatusOK, map[string]interface{}{"users": users})
 }
 
 func (r *Router) handleGetUser(w http.ResponseWriter, req *http.Request) {
@@ -295,7 +389,7 @@ func (r *Router) handleGetUser(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	writeJSON(w, http.StatusOK, info)
+	_ = writeJSON(w, http.StatusOK, info)
 }
 
 func (r *Router) handleUserDeletePrepare(w http.ResponseWriter, req *http.Request) {
@@ -339,7 +433,27 @@ func (r *Router) handleUserDeletePrepare(w http.ResponseWriter, req *http.Reques
 		)
 
 		opID := fmt.Sprintf("op-%s", mmapi.NewId())
-		_ = opID
+
+		if err := r.kvStore.SetOp(req.Context(), &types.OpRecord{
+			ID:         opID,
+			Type:       "user",
+			TargetID:   uid,
+			TargetName: target.Username,
+			Status:     "pending",
+			CreatedAt:  types.Now(),
+			ExpiresAt:  types.Now() + 7*24*60*60*1000,
+		}); err != nil {
+			logging.LogError(r.api, "op_record_create_failed",
+				logging.WithAdmin(adminID),
+				logging.WithTarget("user", uid, target.Username),
+				logging.WithError(err.Error()),
+			)
+			results = append(results, map[string]interface{}{
+				"user_id": uid,
+				"error":   "failed to create operation record",
+			})
+			continue
+		}
 
 		results = append(results, map[string]interface{}{
 			"user_id":      uid,
@@ -348,7 +462,7 @@ func (r *Router) handleUserDeletePrepare(w http.ResponseWriter, req *http.Reques
 		})
 	}
 
-	writeJSON(w, http.StatusOK, map[string]interface{}{"results": results})
+	_ = writeJSON(w, http.StatusOK, map[string]interface{}{"results": results})
 }
 
 func (r *Router) handleListFields(w http.ResponseWriter, req *http.Request) {
@@ -357,7 +471,7 @@ func (r *Router) handleListFields(w http.ResponseWriter, req *http.Request) {
 		writeError(w, http.StatusInternalServerError, "internal_error", err.Error())
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]interface{}{"fields": fields})
+	_ = writeJSON(w, http.StatusOK, map[string]interface{}{"fields": fields})
 }
 
 func (r *Router) handleCreateField(w http.ResponseWriter, req *http.Request) {
@@ -379,7 +493,7 @@ func (r *Router) handleCreateField(w http.ResponseWriter, req *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid_field", err.Error())
 		return
 	}
-	writeJSON(w, http.StatusOK, field)
+	_ = writeJSON(w, http.StatusOK, field)
 }
 
 func (r *Router) handleUpdateField(w http.ResponseWriter, req *http.Request) {
@@ -402,7 +516,7 @@ func (r *Router) handleUpdateField(w http.ResponseWriter, req *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid_field", err.Error())
 		return
 	}
-	writeJSON(w, http.StatusOK, field)
+	_ = writeJSON(w, http.StatusOK, field)
 }
 
 func (r *Router) handleDeleteField(w http.ResponseWriter, req *http.Request) {
@@ -412,7 +526,7 @@ func (r *Router) handleDeleteField(w http.ResponseWriter, req *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid_field", err.Error())
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]interface{}{"status": "deleted"})
+	_ = writeJSON(w, http.StatusOK, map[string]interface{}{"status": "deleted"})
 }
 
 func (r *Router) handleGetUserAttributes(w http.ResponseWriter, req *http.Request) {
@@ -423,10 +537,10 @@ func (r *Router) handleGetUserAttributes(w http.ResponseWriter, req *http.Reques
 		return
 	}
 	if !exists {
-		writeJSON(w, http.StatusOK, map[string]interface{}{"attributes": map[string]string{}, "badges": []interface{}{}})
+		_ = writeJSON(w, http.StatusOK, map[string]interface{}{"attributes": map[string]string{}, "badges": []interface{}{}})
 		return
 	}
-	writeJSON(w, http.StatusOK, ua)
+	_ = writeJSON(w, http.StatusOK, ua)
 }
 
 func (r *Router) handleSetUserAttributes(w http.ResponseWriter, req *http.Request) {
@@ -443,7 +557,7 @@ func (r *Router) handleSetUserAttributes(w http.ResponseWriter, req *http.Reques
 		writeError(w, http.StatusBadRequest, "invalid_attributes", err.Error())
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]interface{}{"status": "updated"})
+	_ = writeJSON(w, http.StatusOK, map[string]interface{}{"status": "updated"})
 }
 
 func (r *Router) handleListBadges(w http.ResponseWriter, req *http.Request) {
@@ -452,7 +566,7 @@ func (r *Router) handleListBadges(w http.ResponseWriter, req *http.Request) {
 		writeError(w, http.StatusInternalServerError, "internal_error", err.Error())
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]interface{}{"badges": badges})
+	_ = writeJSON(w, http.StatusOK, map[string]interface{}{"badges": badges})
 }
 
 func (r *Router) handleCreateBadge(w http.ResponseWriter, req *http.Request) {
@@ -473,7 +587,7 @@ func (r *Router) handleCreateBadge(w http.ResponseWriter, req *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid_badge", err.Error())
 		return
 	}
-	writeJSON(w, http.StatusOK, badge)
+	_ = writeJSON(w, http.StatusOK, badge)
 }
 
 func (r *Router) handleUpdateBadge(w http.ResponseWriter, req *http.Request) {
@@ -495,7 +609,7 @@ func (r *Router) handleUpdateBadge(w http.ResponseWriter, req *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid_badge", err.Error())
 		return
 	}
-	writeJSON(w, http.StatusOK, badge)
+	_ = writeJSON(w, http.StatusOK, badge)
 }
 
 func (r *Router) handleDeleteBadge(w http.ResponseWriter, req *http.Request) {
@@ -505,7 +619,7 @@ func (r *Router) handleDeleteBadge(w http.ResponseWriter, req *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid_badge", err.Error())
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]interface{}{"status": "deleted"})
+	_ = writeJSON(w, http.StatusOK, map[string]interface{}{"status": "deleted"})
 }
 
 func (r *Router) handleAssignBadge(w http.ResponseWriter, req *http.Request) {
@@ -548,7 +662,7 @@ func (r *Router) handleAssignBadge(w http.ResponseWriter, req *http.Request) {
 		logging.WithStatus("success"),
 	)
 
-	writeJSON(w, http.StatusOK, map[string]interface{}{"status": "assigned"})
+	_ = writeJSON(w, http.StatusOK, map[string]interface{}{"status": "assigned"})
 }
 
 func (r *Router) handleRemoveBadge(w http.ResponseWriter, req *http.Request) {
@@ -561,7 +675,7 @@ func (r *Router) handleRemoveBadge(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 	if !exists {
-		writeJSON(w, http.StatusOK, map[string]interface{}{"status": "not_found"})
+		_ = writeJSON(w, http.StatusOK, map[string]interface{}{"status": "not_found"})
 		return
 	}
 
@@ -591,7 +705,7 @@ func (r *Router) handleRemoveBadge(w http.ResponseWriter, req *http.Request) {
 		logging.WithStatus("success"),
 	)
 
-	writeJSON(w, http.StatusOK, map[string]interface{}{"status": "removed"})
+	_ = writeJSON(w, http.StatusOK, map[string]interface{}{"status": "removed"})
 }
 
 func (r *Router) handleListRules(w http.ResponseWriter, req *http.Request) {
@@ -600,7 +714,7 @@ func (r *Router) handleListRules(w http.ResponseWriter, req *http.Request) {
 		writeError(w, http.StatusInternalServerError, "internal_error", err.Error())
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]interface{}{"rules": rules})
+	_ = writeJSON(w, http.StatusOK, map[string]interface{}{"rules": rules})
 }
 
 func (r *Router) handleCreateRule(w http.ResponseWriter, req *http.Request) {
@@ -621,7 +735,7 @@ func (r *Router) handleCreateRule(w http.ResponseWriter, req *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid_rule", err.Error())
 		return
 	}
-	writeJSON(w, http.StatusOK, ruleObj)
+	_ = writeJSON(w, http.StatusOK, ruleObj)
 }
 
 func (r *Router) handleUpdateRule(w http.ResponseWriter, req *http.Request) {
@@ -643,7 +757,7 @@ func (r *Router) handleUpdateRule(w http.ResponseWriter, req *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid_rule", err.Error())
 		return
 	}
-	writeJSON(w, http.StatusOK, ruleObj)
+	_ = writeJSON(w, http.StatusOK, ruleObj)
 }
 
 func (r *Router) handleDeleteRule(w http.ResponseWriter, req *http.Request) {
@@ -653,7 +767,7 @@ func (r *Router) handleDeleteRule(w http.ResponseWriter, req *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid_rule", err.Error())
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]interface{}{"status": "deleted"})
+	_ = writeJSON(w, http.StatusOK, map[string]interface{}{"status": "deleted"})
 }
 
 func (r *Router) handleEnableRule(w http.ResponseWriter, req *http.Request) {
@@ -663,7 +777,7 @@ func (r *Router) handleEnableRule(w http.ResponseWriter, req *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid_rule", err.Error())
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]interface{}{"status": "enabled"})
+	_ = writeJSON(w, http.StatusOK, map[string]interface{}{"status": "enabled"})
 }
 
 func (r *Router) handleDisableRule(w http.ResponseWriter, req *http.Request) {
@@ -673,7 +787,7 @@ func (r *Router) handleDisableRule(w http.ResponseWriter, req *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid_rule", err.Error())
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]interface{}{"status": "disabled"})
+	_ = writeJSON(w, http.StatusOK, map[string]interface{}{"status": "disabled"})
 }
 
 func (r *Router) handleGetSettings(w http.ResponseWriter, req *http.Request) {
@@ -682,7 +796,7 @@ func (r *Router) handleGetSettings(w http.ResponseWriter, req *http.Request) {
 		writeError(w, http.StatusInternalServerError, "internal_error", err.Error())
 		return
 	}
-	writeJSON(w, http.StatusOK, st)
+	_ = writeJSON(w, http.StatusOK, st)
 }
 
 func (r *Router) handleSetSettings(w http.ResponseWriter, req *http.Request) {
@@ -708,11 +822,11 @@ func (r *Router) handleSetSettings(w http.ResponseWriter, req *http.Request) {
 		writeError(w, http.StatusInternalServerError, "internal_error", err.Error())
 		return
 	}
-	writeJSON(w, http.StatusOK, current)
+	_ = writeJSON(w, http.StatusOK, current)
 }
 
 func (r *Router) handleBadgesDisplay(w http.ResponseWriter, req *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]interface{}{
+	_ = writeJSON(w, http.StatusOK, map[string]interface{}{
 		"badges": map[string]interface{}{},
 		"users":  map[string]interface{}{},
 	})

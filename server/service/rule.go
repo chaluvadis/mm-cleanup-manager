@@ -364,5 +364,5 @@ func validateRule(r *types.Rule) error {
 }
 
 func (s *RuleService) listUsersWithAttributes(ctx context.Context) ([]string, error) {
-	return nil, nil
+	return s.store.ListUserAttributes(ctx)
 }

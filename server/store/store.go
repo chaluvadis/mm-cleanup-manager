@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math/rand"
+	"strings"
 	"time"
 
 	"github.com/mattermost/mattermost-plugin-cleanup-manager/server/mmapi"
@@ -50,6 +51,7 @@ type Store interface {
 	GetUserAttributes(ctx context.Context, userID string) (*types.UserAttributes, bool, error)
 	SetUserAttributes(ctx context.Context, ua *types.UserAttributes) error
 	DeleteUserAttributes(ctx context.Context, userID string) error
+	ListUserAttributes(ctx context.Context) ([]string, error)
 
 	// Ops
 	GetOp(ctx context.Context, id string) (*types.OpRecord, bool, error)
@@ -286,6 +288,18 @@ func (s *KVStore) SetUserAttributes(ctx context.Context, ua *types.UserAttribute
 
 func (s *KVStore) DeleteUserAttributes(ctx context.Context, userID string) error {
 	return s.kv.Delete(keyFor(types.PrefixUser, userID))
+}
+
+func (s *KVStore) ListUserAttributes(ctx context.Context) ([]string, error) {
+	items, err := s.kv.ListWithOffset(types.PrefixUser, 0, 10000)
+	if err != nil {
+		return nil, err
+	}
+	var userIDs []string
+	for _, item := range items {
+		userIDs = append(userIDs, strings.TrimPrefix(item.Key, types.PrefixUser))
+	}
+	return userIDs, nil
 }
 
 // --- Ops ---
