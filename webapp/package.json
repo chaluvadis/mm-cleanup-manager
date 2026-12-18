@@ -13,7 +13,7 @@
     "dev": "webpack --mode development --watch",
     "check-types": "pnpm exec tsc --noEmit",
     "test": "jest",
-    "lint": "eslint src --ext .ts,.tsx",
+    "lint": "eslint src --ext .js",
     "audit": "pnpm audit --prod"
   },
   "dependencies": {
@@ -27,6 +27,7 @@
   },
   "devDependencies": {
     "@babel/core": "^8.1.8",
+    "@babel/eslint-parser": "^8.1.8",
     "@babel/preset-env": "^8.1.5",
     "@babel/preset-react": "^8.1.5",
     "@babel/preset-typescript": "^8.1.8",

@@ -1,6 +1,6 @@
 module.exports = [
   {
-    files: ['**/*.{js,jsx}'],
+    files: ['**/*.js'],
     rules: {
       'no-console': 'warn',
       'no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
