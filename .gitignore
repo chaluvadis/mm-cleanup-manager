@@ -34,3 +34,5 @@ go.work.sum
 # .vscode/
 node_modules/
 webapp/dist/
+dist/
+server/plugin
