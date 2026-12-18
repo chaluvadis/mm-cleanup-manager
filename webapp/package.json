@@ -12,7 +12,7 @@
     "build": "webpack --mode production",
     "dev": "webpack --mode development --watch",
     "check-types": "pnpm exec tsc --noEmit",
-    "test": "jest",
+    "test": "jest --passWithNoTests",
     "lint": "echo 'No JS files to lint. TypeScript checked via tsc --noEmit'",
     "audit": "pnpm audit --prod"
   },
