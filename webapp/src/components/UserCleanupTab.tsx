@@ -15,6 +15,7 @@ import {
   prepareUserDelete,
 } from '../client';
 import type { UserInfo } from '../client';
+import { ConfirmDialog } from './common/ConfirmDialog';
 
 import './UserCleanupTab.css';
 
@@ -323,28 +324,21 @@ export function UserCleanupTab({ userDeletionEnabled, showToast }: UserCleanupTa
       )}
 
       {confirmOpen && confirmUserId && (
-        <div className="CleanupManager-ConfirmDialog">
-          <h3>
-            <FormattedMessage id="cleanup_manager.user_cleanup.dialog.title" defaultMessage="Delete User" />
-          </h3>
-          <p>
-            <FormattedMessage id="cleanup_manager.user_cleanup.dialog.warning" defaultMessage="Permanent deletion is irreversible." />
-          </p>
-          <input
-            type="text"
-            value={confirmText}
-            onChange={(e) => setConfirmText(e.target.value)}
-            placeholder="Type DELETE to confirm"
-          />
-          <div className="CleanupManager-ConfirmDialog__actions">
-            <Button emphasis="Secondary" onClick={() => setConfirmOpen(false)}>
-              <FormattedMessage id="cleanup_manager.common.cancel" defaultMessage="Cancel" />
-            </Button>
-            <Button destructive disabled={confirmText !== 'DELETE'} onClick={handleConfirmDelete}>
-              <FormattedMessage id="cleanup_manager.user_cleanup.dialog.danger" defaultMessage="Delete Permanently" />
-            </Button>
-          </div>
-        </div>
+        <ConfirmDialog
+          isOpen={confirmOpen}
+          onClose={() => setConfirmOpen(false)}
+          onConfirm={handleConfirmDelete}
+          title={intl.formatMessage({ id: 'cleanup_manager.user_cleanup.dialog.title' })}
+          warning={intl.formatMessage({ id: 'cleanup_manager.user_cleanup.dialog.warning' })}
+          itemName={
+            users.find((u) => u.id === confirmUserId)?.username || confirmUserId
+          }
+          confirmText={confirmText}
+          setConfirmText={setConfirmText}
+          confirmDisabled={confirmText !== 'DELETE'}
+          confirmLabel={intl.formatMessage({ id: 'cleanup_manager.user_cleanup.dialog.danger' })}
+          cancelLabel={intl.formatMessage({ id: 'cleanup_manager.common.cancel' })}
+        />
       )}
     </div>
   );

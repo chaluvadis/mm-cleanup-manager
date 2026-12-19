@@ -1,0 +1,63 @@
+.CleanupManager-ConfirmDialog__backdrop {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.CleanupManager-ConfirmDialog__container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1001;
+}
+
+.CleanupManager-ConfirmDialog__content {
+  padding: var(--spacing-l);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-m);
+  background: var(--center-channel-bg);
+  min-width: 400px;
+  max-width: 90vw;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.CleanupManager-ConfirmDialog__title {
+  font-size: var(--font-size-200);
+  font-weight: var(--font-weight-semibold);
+  margin: 0 0 var(--spacing-m) 0;
+}
+
+.CleanupManager-ConfirmDialog__warning {
+  font-size: var(--font-size-100);
+  color: var(--body-secondary);
+  margin: 0 0 var(--spacing-m) 0;
+  line-height: 1.5;
+}
+
+.CleanupManager-ConfirmDialog__item {
+  font-weight: var(--font-weight-semibold);
+  margin-bottom: var(--spacing-m);
+  padding: var(--spacing-s);
+  background-color: var(--background-side);
+  border-radius: var(--radius-s);
+  word-break: break-all;
+}
+
+.CleanupManager-ConfirmDialog__input {
+  width: 100%;
+  margin-bottom: var(--spacing-m);
+}
+
+.CleanupManager-ConfirmDialog__actions {
+  display: flex;
+  gap: var(--spacing-s);
+  justify-content: flex-end;
+}

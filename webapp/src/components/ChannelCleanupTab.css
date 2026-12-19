@@ -48,14 +48,6 @@
   margin-top: var(--spacing-l);
 }
 
-.CleanupManager-ConfirmDialog {
-  padding: var(--spacing-l);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-m);
-  background: var(--center-channel-bg);
-  margin-top: var(--spacing-m);
-}
-
 .CleanupManager-ChannelCleanup__results-table {
   width: 100%;
   border-collapse: collapse;
