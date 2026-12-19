@@ -26,3 +26,9 @@
   text-align: left;
   border-bottom: 1px solid var(--border-color);
 }
+
+.CleanupManager-BadgeAutomation__empty {
+  padding: var(--spacing-l);
+  text-align: center;
+  color: var(--body-secondary);
+}

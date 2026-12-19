@@ -119,6 +119,22 @@ export function BadgeAutomationTab({ showToast }: BadgeAutomationTabProps) {
 
       {error && <ErrorMessage message={error} />}
 
+      {badges.length === 0 && (
+        <div className="CleanupManager-BadgeAutomation__empty">
+          <p>
+            <FormattedMessage id="cleanup_manager.badge_automation.empty_badges" defaultMessage="No badges available. Create a badge in the Badges tab first." />
+          </p>
+        </div>
+      )}
+
+      {fields.length === 0 && (
+        <div className="CleanupManager-BadgeAutomation__empty">
+          <p>
+            <FormattedMessage id="cleanup_manager.badge_automation.empty_fields" defaultMessage="No attribute fields available. Create a field in the User Attributes tab first." />
+          </p>
+        </div>
+      )}
+
       <div className="CleanupManager-BadgeAutomation__create">
         <TextInput
           label="Rule Name"
@@ -185,38 +201,48 @@ export function BadgeAutomationTab({ showToast }: BadgeAutomationTabProps) {
         </Button>
       </div>
 
-      <table className="CleanupManager-BadgeAutomation__table">
-        <thead>
-          <tr>
-            <th>Rule</th>
-            <th>Badge</th>
-            <th>Conditions</th>
-            <th>Enabled</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rules.map((rule) => (
-            <tr key={rule.id}>
-              <td>{rule.name}</td>
-              <td>{badges.find((b) => b.id === rule.badge_id)?.name || rule.badge_id}</td>
-              <td>
-                {rule.conditions.map((c, i) => (
-                  <span key={i}>{c.field_id} {c.operator} {c.value}{i < rule.conditions.length - 1 ? ', ' : ''}</span>
-                ))}
-              </td>
-              <td>
-                <Switch checked={rule.enabled} onChange={() => handleToggleRule(rule)} />
-              </td>
-              <td>
-                <Button destructive size="Small" onClick={() => handleDeleteRule(rule.id)}>
-                  <FormattedMessage id="cleanup_manager.common.delete" defaultMessage="Delete" />
-                </Button>
-              </td>
+      {rules.length === 0 && !loading && (
+        <div className="CleanupManager-BadgeAutomation__empty">
+          <p>
+            <FormattedMessage id="cleanup_manager.badge_automation.empty_rules" defaultMessage="No automation rules found. Create your first rule below." />
+          </p>
+        </div>
+      )}
+
+      {rules.length > 0 && (
+        <table className="CleanupManager-BadgeAutomation__table">
+          <thead>
+            <tr>
+              <th>Rule</th>
+              <th>Badge</th>
+              <th>Conditions</th>
+              <th>Enabled</th>
+              <th>Actions</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {rules.map((rule) => (
+              <tr key={rule.id}>
+                <td>{rule.name}</td>
+                <td>{badges.find((b) => b.id === rule.badge_id)?.name || rule.badge_id}</td>
+                <td>
+                  {rule.conditions.map((c, i) => (
+                    <span key={i}>{c.field_id} {c.operator} {c.value}{i < rule.conditions.length - 1 ? ', ' : ''}</span>
+                  ))}
+                </td>
+                <td>
+                  <Switch checked={rule.enabled} onChange={() => handleToggleRule(rule)} />
+                </td>
+                <td>
+                  <Button destructive size="Small" onClick={() => handleDeleteRule(rule.id)}>
+                    <FormattedMessage id="cleanup_manager.common.delete" defaultMessage="Delete" />
+                  </Button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
     </div>
   );
 }

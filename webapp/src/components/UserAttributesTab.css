@@ -32,6 +32,12 @@
   border-bottom: 1px solid var(--border-color);
 }
 
+.CleanupManager-UserAttributes__empty {
+  padding: var(--spacing-l);
+  text-align: center;
+  color: var(--body-secondary);
+}
+
 .CleanupManager-UserAttributes__error {
   color: var(--error-text);
   margin-bottom: var(--spacing-m);

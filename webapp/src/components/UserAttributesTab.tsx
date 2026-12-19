@@ -127,30 +127,40 @@ export function UserAttributesTab({ showToast }: UserAttributesTabProps) {
           </Button>
         </div>
 
-        <table className="CleanupManager-UserAttributes__table">
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th>Description</th>
-              <th>Type</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {fields.map((f) => (
-              <tr key={f.id}>
-                <td>{f.name}</td>
-                <td>{f.description}</td>
-                <td>{f.type}</td>
-                <td>
-                  <Button destructive size="Small" onClick={() => deleteField(f.id)}>
-                    <FormattedMessage id="cleanup_manager.common.delete" defaultMessage="Delete" />
-                  </Button>
-                </td>
+        {fields.length === 0 && !loading && (
+          <div className="CleanupManager-UserAttributes__empty">
+            <p>
+              <FormattedMessage id="cleanup_manager.user_attributes.empty_fields" defaultMessage="No fields found. Create your first field below." />
+            </p>
+          </div>
+        )}
+
+        {fields.length > 0 && (
+          <table className="CleanupManager-UserAttributes__table">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Description</th>
+                <th>Type</th>
+                <th>Actions</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {fields.map((f) => (
+                <tr key={f.id}>
+                  <td>{f.name}</td>
+                  <td>{f.description}</td>
+                  <td>{f.type}</td>
+                  <td>
+                    <Button destructive size="Small" onClick={() => deleteField(f.id)}>
+                      <FormattedMessage id="cleanup_manager.common.delete" defaultMessage="Delete" />
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </div>
 
       <div className="CleanupManager-UserAttributes__section">
@@ -176,6 +186,13 @@ export function UserAttributesTab({ showToast }: UserAttributesTabProps) {
                 </tr>
               </thead>
               <tbody>
+                {Object.entries(userAttributes.attributes).filter(([k]) => k !== '_user_id').length === 0 && (
+                  <tr>
+                    <td colSpan={2}>
+                      <FormattedMessage id="cleanup_manager.user_attributes.empty_attributes" defaultMessage="No attributes found for this user." />
+                    </td>
+                  </tr>
+                )}
                 {Object.entries(userAttributes.attributes).filter(([k]) => k !== '_user_id').map(([key, value]) => (
                   <tr key={key}>
                     <td>{key}</td>
@@ -194,7 +211,7 @@ export function UserAttributesTab({ showToast }: UserAttributesTabProps) {
                 ))}
               </tbody>
             </table>
-            <Button emphasis="Primary" onClick={handleSaveAttributes} disabled={Object.keys(userAttributes.attributes).length <= 1}>
+            <Button emphasis="Primary" onClick={handleSaveAttributes} disabled={Object.keys(userAttributes.attributes).length <= 1 || attrLoading}>
               <FormattedMessage id="cleanup_manager.common.save" defaultMessage="Save" />
             </Button>
           </div>
