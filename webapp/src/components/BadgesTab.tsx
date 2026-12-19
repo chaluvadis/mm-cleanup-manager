@@ -156,7 +156,12 @@ export function BadgesTab({ showToast }: BadgesTabProps) {
         </div>
       )}
 
-      <div className="CleanupManager-Badges__create CleanupManager-CardSection">
+      <div className="CleanupManager-Badges__create CleanupManager-CardSection" onKeyDown={(e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          handleCreateBadge();
+        }
+      }}>
         <TextInput
           label="Name"
           value={newName}

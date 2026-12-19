@@ -157,7 +157,12 @@ export function UserAttributesTab({ showToast }: UserAttributesTabProps) {
 
       <div className="CleanupManager-UserAttributes__section">
         <h3>Fields</h3>
-        <div className="CleanupManager-UserAttributes__field-form CleanupManager-CardSection">
+        <div className="CleanupManager-UserAttributes__field-form CleanupManager-CardSection" onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            handleCreateField();
+          }
+        }}>
           <TextInput
             label="Name"
             value={newFieldName}
@@ -283,7 +288,12 @@ export function UserAttributesTab({ showToast }: UserAttributesTabProps) {
         {attrLoading && <Spinner />}
 
         {selectedUserId && (
-          <div className="CleanupManager-UserAttributes__editor CleanupManager-CardSection">
+          <div className="CleanupManager-UserAttributes__editor CleanupManager-CardSection" onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              handleSaveAttributes();
+            }
+          }}>
             <table className="CleanupManager-UserAttributes__table">
               <thead>
                 <tr>

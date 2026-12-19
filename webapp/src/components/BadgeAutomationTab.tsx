@@ -147,7 +147,12 @@ export function BadgeAutomationTab({ showToast }: BadgeAutomationTabProps) {
         </div>
       )}
 
-      <div className="CleanupManager-BadgeAutomation__create CleanupManager-CardSection">
+      <div className="CleanupManager-BadgeAutomation__create CleanupManager-CardSection" onKeyDown={(e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          handleCreateRule();
+        }
+      }}>
         <TextInput
           label="Rule Name"
           value={newName}
