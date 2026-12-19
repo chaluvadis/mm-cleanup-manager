@@ -54,6 +54,7 @@
   "cleanup_manager.user_attributes.button.create": "Create Field",
   "cleanup_manager.user_attributes.empty_fields": "No fields found. Create your first field below.",
   "cleanup_manager.user_attributes.empty_attributes": "No attributes found for this user.",
+  "cleanup_manager.user_attributes.search_no_results": "No users found",
   "cleanup_manager.badges.title": "Badges",
   "cleanup_manager.badges.button.create": "Create Badge",
   "cleanup_manager.badges.empty": "No badges found. Create your first badge below.",

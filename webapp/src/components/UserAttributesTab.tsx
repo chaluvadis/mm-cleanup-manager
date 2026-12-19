@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { useIntl, FormattedMessage } from 'react-intl';
 import {
   Select,
@@ -7,6 +7,7 @@ import {
   ErrorMessage,
   TextInput,
   TextArea,
+  SearchInput,
 } from '@mattermost/compass-ui';
 
 import {
@@ -14,8 +15,10 @@ import {
   createField,
   deleteField,
   getUserAttributes,
+  listUsers,
   setUserAttributes as apiSetUserAttributes,
   type Field as FieldType,
+  type UserInfo,
 } from '../client';
 
 import './UserAttributesTab.css';
@@ -30,11 +33,17 @@ export function UserAttributesTab({ showToast }: UserAttributesTabProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedUserId, setSelectedUserId] = useState<string>('');
+  const [selectedUser, setSelectedUser] = useState<UserInfo | null>(null);
   const [userAttributes, setUserAttributesState] = useState<{ attributes: Record<string, string>; badges: any[] }>({ attributes: {}, badges: [] });
   const [attrLoading, setAttrLoading] = useState(false);
   const [newFieldName, setNewFieldName] = useState('');
   const [newFieldDesc, setNewFieldDesc] = useState('');
   const [newFieldType, setNewFieldType] = useState('text');
+  const [userSearchTerm, setUserSearchTerm] = useState('');
+  const [searchResults, setSearchResults] = useState<UserInfo[]>([]);
+  const [searchLoading, setSearchLoading] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   const loadFields = useCallback(async () => {
     setLoading(true);
@@ -52,6 +61,45 @@ export function UserAttributesTab({ showToast }: UserAttributesTabProps) {
   useEffect(() => {
     loadFields();
   }, [loadFields]);
+
+  const searchUsers = useCallback(async (term: string) => {
+    if (!term || term.length < 2) {
+      setSearchResults([]);
+      setSearchOpen(false);
+      return;
+    }
+    setSearchLoading(true);
+    try {
+      const response = await listUsers(term, 0, 10, false);
+      setSearchResults(response.users || []);
+      setSearchOpen(true);
+    } catch (err: any) {
+      setSearchResults([]);
+      setSearchOpen(false);
+    } finally {
+      setSearchLoading(false);
+    }
+  }, []);
+
+  const handleUserSelect = (user: UserInfo) => {
+    setSelectedUserId(user.id);
+    setSelectedUser(user);
+    setUserSearchTerm(`${user.display_name} (${user.username})`);
+    setSearchResults([]);
+    setSearchOpen(false);
+    if (searchInputRef.current) {
+      searchInputRef.current.blur();
+    }
+  };
+
+  const clearUserSelection = () => {
+    setSelectedUserId('');
+    setSelectedUser(null);
+    setUserSearchTerm('');
+    setSearchResults([]);
+    setSearchOpen(false);
+    setUserAttributesState({ attributes: {}, badges: [] });
+  };
 
   const handleCreateField = async () => {
     if (!newFieldName) return;
@@ -88,6 +136,16 @@ export function UserAttributesTab({ showToast }: UserAttributesTabProps) {
       setError(err.message || 'Failed to save attributes');
     }
   };
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (searchInputRef.current && !searchInputRef.current.contains(e.target as Node)) {
+        setSearchOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   return (
     <div className="CleanupManager-UserAttributes">
@@ -165,15 +223,63 @@ export function UserAttributesTab({ showToast }: UserAttributesTabProps) {
 
       <div className="CleanupManager-UserAttributes__section">
         <h3>Edit User Attributes</h3>
-        <TextInput
-          label="User ID"
-          value={selectedUserId}
-          onChange={(e) => setSelectedUserId(e.target.value)}
-          placeholder="Enter user ID"
-        />
-        <Button emphasis="Secondary" onClick={handleLoadUser} disabled={!selectedUserId || attrLoading}>
-          Load User
-        </Button>
+        <div className="CleanupManager-UserAttributes__user-picker">
+          <SearchInput
+            ref={searchInputRef}
+            label="User"
+            value={userSearchTerm}
+            onChange={(e) => {
+              setUserSearchTerm(e.target.value);
+              setSelectedUserId('');
+              setSelectedUser(null);
+              searchUsers(e.target.value);
+            }}
+            placeholder="Search users by name or username"
+          />
+          {searchLoading && <Spinner />}
+          {searchOpen && searchResults.length > 0 && (
+            <div className="CleanupManager-UserAttributes__search-results">
+              {searchResults.map((user) => (
+                <div
+                  key={user.id}
+                  className="CleanupManager-UserAttributes__search-result"
+                  onClick={() => handleUserSelect(user)}
+                >
+                  <div className="CleanupManager-UserAttributes__search-result-name">{user.display_name}</div>
+                  <div className="CleanupManager-UserAttributes__search-result-meta">{user.username} {user.email ? `• ${user.email}` : ''}</div>
+                </div>
+              ))}
+            </div>
+          )}
+          {searchOpen && searchResults.length === 0 && !searchLoading && userSearchTerm.length >= 2 && (
+            <div className="CleanupManager-UserAttributes__search-results">
+              <div className="CleanupManager-UserAttributes__search-result-empty">
+                <FormattedMessage id="cleanup_manager.user_attributes.search_no_results" defaultMessage="No users found" />
+              </div>
+            </div>
+          )}
+        </div>
+
+        {selectedUser && (
+          <div className="CleanupManager-UserAttributes__user-selected">
+            <span className="CleanupManager-UserAttributes__user-selected-name">{selectedUser.display_name}</span>
+            <span className="CleanupManager-UserAttributes__user-selected-id">{selectedUser.username}</span>
+            <Button emphasis="Secondary" size="Small" onClick={clearUserSelection}>
+              <FormattedMessage id="cleanup_manager.common.cancel" defaultMessage="Cancel" />
+            </Button>
+          </div>
+        )}
+
+        {!selectedUserId && (
+          <Button emphasis="Secondary" onClick={handleLoadUser} disabled={attrLoading}>
+            Load User
+          </Button>
+        )}
+        {selectedUserId && !selectedUser && (
+          <Button emphasis="Secondary" onClick={handleLoadUser} disabled={attrLoading}>
+            Load User
+          </Button>
+        )}
         {attrLoading && <Spinner />}
 
         {selectedUserId && (
