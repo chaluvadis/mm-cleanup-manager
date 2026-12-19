@@ -24,7 +24,7 @@ interface UserCleanupTabProps {
   showToast: (message: string, type: 'success' | 'error') => void;
 }
 
-type DeleteResult = { user_id: string; username: string; status: 'deleted' | 'failed' | 'skipped' | 'partial'; reason: string };
+type DeleteResult = { user_id: string; username: string; status: 'deleted' | 'failed' | 'skipped' | 'partial'; reason: string; timestamp: number };
 
 export function UserCleanupTab({ userDeletionEnabled, showToast }: UserCleanupTabProps) {
   const intl = useIntl();
@@ -118,14 +118,14 @@ export function UserCleanupTab({ userDeletionEnabled, showToast }: UserCleanupTa
       const response = await prepareUserDelete([confirmUserId]);
       const result = response.results?.[0];
       if (result?.error) {
-        setResults((prev) => [...prev, { user_id: confirmUserId, username: '', status: 'failed', reason: result.error || '' }]);
+        setResults((prev) => [...prev, { user_id: confirmUserId, username: '', status: 'failed', reason: result.error || '', timestamp: Date.now() }]);
         showToast(result.error, 'error');
       } else {
-        setResults((prev) => [...prev, { user_id: confirmUserId, username: '', status: 'skipped', reason: 'Pending verification' }]);
+        setResults((prev) => [...prev, { user_id: confirmUserId, username: '', status: 'skipped', reason: 'Pending verification', timestamp: Date.now() }]);
         showToast('User delete prepared. Perform delete in browser.', 'success');
       }
     } catch (err: any) {
-      setResults((prev) => [...prev, { user_id: confirmUserId, username: '', status: 'failed', reason: err.message || '' } as DeleteResult]);
+      setResults((prev) => [...prev, { user_id: confirmUserId, username: '', status: 'failed', reason: err.message || '', timestamp: Date.now() } as DeleteResult]);
       showToast(err.message || 'Delete failed', 'error');
     } finally {
       setDeleting((prev) => {
@@ -144,7 +144,7 @@ export function UserCleanupTab({ userDeletionEnabled, showToast }: UserCleanupTa
     try {
       const response = await prepareUserDelete(ids);
       const results = response.results || [];
-      const mapped = results.map((r: any) => ({ user_id: r.user_id, username: r.username || '', status: (r.error ? 'failed' : 'skipped') as 'deleted' | 'failed' | 'partial', reason: r.error || '' }));
+      const mapped = results.map((r: any) => ({ user_id: r.user_id, username: r.username || '', status: (r.error ? 'failed' : 'skipped') as 'deleted' | 'failed' | 'partial', reason: r.error || '', timestamp: Date.now() }));
       setResults((prev) => [...prev, ...mapped]);
       showToast(`Prepared ${results.length} users for deletion`, 'success');
       setSelectedUserIds(new Set());
@@ -302,6 +302,7 @@ export function UserCleanupTab({ userDeletionEnabled, showToast }: UserCleanupTa
                 <th>User</th>
                 <th>Status</th>
                 <th>Reason</th>
+                <th>Time</th>
                 <th>Actions</th>
               </tr>
             </thead>
@@ -311,6 +312,7 @@ export function UserCleanupTab({ userDeletionEnabled, showToast }: UserCleanupTa
                   <td>{r.username || r.user_id}</td>
                   <td>{r.status}</td>
                   <td>{r.reason || '-'}</td>
+                  <td>{new Date(r.timestamp).toLocaleString()}</td>
                   <td>
                     <Button emphasis="Secondary" size="Small" onClick={() => setResults((prev) => prev.filter((x) => x.user_id !== r.user_id))}>
                       <FormattedMessage id="cleanup_manager.common.dismiss" defaultMessage="Dismiss" />

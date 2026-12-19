@@ -34,7 +34,7 @@ interface ChannelCleanupTabProps {
   showToast: (message: string, type: 'success' | 'error') => void;
 }
 
-type DeleteResult = { channel_id: string; channel_name?: string; status: 'deleted' | 'failed' | 'skipped'; reason: string };
+type DeleteResult = { channel_id: string; channel_name?: string; status: 'deleted' | 'failed' | 'skipped'; reason: string; timestamp: number };
 
 export function ChannelCleanupTab({ channelDeletionEnabled, showToast }: ChannelCleanupTabProps) {
   const intl = useIntl();
@@ -130,11 +130,11 @@ export function ChannelCleanupTab({ channelDeletionEnabled, showToast }: Channel
       const response = await prepareChannelDelete([confirmChannelId]);
       const result = response.results?.[0];
       if (result?.operation_id) {
-        setResults((prev) => [...prev, { channel_id: confirmChannelId, channel_name: result.channel_name, status: 'skipped', reason: 'Pending verification' }]);
+        setResults((prev) => [...prev, { channel_id: confirmChannelId, channel_name: result.channel_name, status: 'skipped', reason: 'Pending verification', timestamp: Date.now() }]);
         showToast('Channel delete prepared. Perform delete in browser.', 'success');
       }
     } catch (err: any) {
-      setResults((prev) => [...prev, { channel_id: confirmChannelId, status: 'failed', reason: err.message } as DeleteResult]);
+      setResults((prev) => [...prev, { channel_id: confirmChannelId, status: 'failed', reason: err.message, timestamp: Date.now() } as DeleteResult]);
       showToast(err.message || 'Delete failed', 'error');
     } finally {
       setDeleting((prev) => {
@@ -153,7 +153,7 @@ export function ChannelCleanupTab({ channelDeletionEnabled, showToast }: Channel
     try {
       const response = await prepareChannelDelete(ids);
       const results = response.results || [];
-      const mapped = results.map((r: any) => ({ channel_id: r.channel_id, channel_name: r.channel_name, status: (r.error ? 'failed' : 'skipped') as 'deleted' | 'failed' | 'skipped', reason: r.error || '' }));
+      const mapped = results.map((r: any) => ({ channel_id: r.channel_id, channel_name: r.channel_name, status: (r.error ? 'failed' : 'skipped') as 'deleted' | 'failed' | 'skipped', reason: r.error || '', timestamp: Date.now() }));
       setResults((prev) => [...prev, ...mapped]);
       showToast(`Prepared ${results.length} channels for deletion`, 'success');
       setSelectedChannelIds(new Set());
@@ -318,6 +318,7 @@ export function ChannelCleanupTab({ channelDeletionEnabled, showToast }: Channel
                 <th>Channel</th>
                 <th>Status</th>
                 <th>Reason</th>
+                <th>Time</th>
                 <th>Actions</th>
               </tr>
             </thead>
@@ -327,6 +328,7 @@ export function ChannelCleanupTab({ channelDeletionEnabled, showToast }: Channel
                   <td>{r.channel_name || r.channel_id}</td>
                   <td>{r.status}</td>
                   <td>{r.reason}</td>
+                  <td>{new Date(r.timestamp).toLocaleString()}</td>
                   <td>
                     <Button emphasis="Secondary" size="Small" onClick={() => setResults((prev) => prev.filter((x) => x.channel_id !== r.channel_id))}>
                       <FormattedMessage id="cleanup_manager.common.dismiss" defaultMessage="Dismiss" />
