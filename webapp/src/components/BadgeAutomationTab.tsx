@@ -66,6 +66,18 @@ export function BadgeAutomationTab({ showToast }: BadgeAutomationTabProps) {
     date: ['on', 'before', 'after'],
   };
 
+  const OPERATOR_LABELS: Record<string, string> = {
+    equals: 'equals',
+    not_equals: 'does not equal',
+    is: 'is',
+    is_not: 'is not',
+    is_true: 'is true',
+    is_false: 'is false',
+    on: 'is on',
+    before: 'is before',
+    after: 'is after',
+  };
+
   const handleAddCondition = () => {
     setNewConditions([...newConditions, { field_id: '', operator: '', value: '' }]);
   };
@@ -226,9 +238,16 @@ export function BadgeAutomationTab({ showToast }: BadgeAutomationTabProps) {
                 <td>{rule.name}</td>
                 <td>{badges.find((b) => b.id === rule.badge_id)?.name || rule.badge_id}</td>
                 <td>
-                  {rule.conditions.map((c, i) => (
-                    <span key={i}>{c.field_id} {c.operator} {c.value}{i < rule.conditions.length - 1 ? ', ' : ''}</span>
-                  ))}
+                  {rule.conditions.map((c, i) => {
+                    const field = fields.find((f) => f.id === c.field_id);
+                    const fieldName = field?.name || c.field_id;
+                    const operatorLabel = OPERATOR_LABELS[c.operator] || c.operator;
+                    return (
+                      <span key={i} className="CleanupManager-BadgeAutomation__condition-badge">
+                        {fieldName} {operatorLabel} {c.value}
+                      </span>
+                    );
+                  })}
                 </td>
                 <td>
                   <Switch checked={rule.enabled} onChange={() => handleToggleRule(rule)} />
