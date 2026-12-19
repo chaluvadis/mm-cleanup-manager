@@ -28,12 +28,14 @@ type DeleteResult = { user_id: string; username: string; status: 'deleted' | 'fa
 export function UserCleanupTab({ userDeletionEnabled, showToast }: UserCleanupTabProps) {
   const intl = useIntl();
   const [users, setUsers] = useState<UserInfo[]>([]);
+  const [totalCount, setTotalCount] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [filter, setFilter] = useState<string>('');
   const [showBots, setShowBots] = useState(false);
   const [perPage] = useState(50);
+  const [page, setPage] = useState(0);
   const [selectedUserIds, setSelectedUserIds] = useState<Set<string>>(new Set());
   const [deleting, setDeleting] = useState<Set<string>>(new Set());
   const [results, setResults] = useState<DeleteResult[]>([]);
@@ -45,14 +47,14 @@ export function UserCleanupTab({ userDeletionEnabled, showToast }: UserCleanupTa
     setLoading(true);
     setError(null);
     try {
-      const response = await listUsers(filter, 0, perPage, showBots);
+      const response = await listUsers(filter, page, perPage, showBots);
       setUsers(response.users || []);
     } catch (err: any) {
       setError(err.message || 'Failed to load users');
     } finally {
       setLoading(false);
     }
-  }, [filter, perPage, showBots]);
+  }, [filter, page, perPage, showBots]);
 
   useEffect(() => {
     loadUsers();
@@ -70,7 +72,7 @@ export function UserCleanupTab({ userDeletionEnabled, showToast }: UserCleanupTa
     return true;
   });
 
-  const page = 0;
+  const totalPages = Math.ceil(filteredUsers.length / perPage) || 1;
   const paginated = filteredUsers.slice(page * perPage, (page + 1) * perPage);
 
   const isSelected = (id: string) => selectedUserIds.has(id);
@@ -92,6 +94,12 @@ export function UserCleanupTab({ userDeletionEnabled, showToast }: UserCleanupTa
     } else {
       setSelectedUserIds(new Set(paginated.map((u) => u.id)));
     }
+  };
+
+  const goToPage = (newPage: number) => {
+    if (newPage < 0 || newPage >= totalPages) return;
+    setPage(newPage);
+    setSelectedUserIds(new Set());
   };
 
   const handleDelete = async (userId: string, _username: string) => {
@@ -156,7 +164,10 @@ export function UserCleanupTab({ userDeletionEnabled, showToast }: UserCleanupTa
         <SearchInput
           label={intl.formatMessage({ id: 'cleanup_manager.user_cleanup.search' })}
           value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
+          onChange={(e) => {
+            setSearchTerm(e.target.value);
+            setPage(0);
+          }}
         />
       </div>
 
@@ -164,13 +175,19 @@ export function UserCleanupTab({ userDeletionEnabled, showToast }: UserCleanupTa
         <Select
           placeholder="Filter"
           value={filter}
-          onChange={(val) => setFilter(val || '')}
+          onChange={(val) => {
+            setFilter(val || '');
+            setPage(0);
+          }}
           options={[
             { value: 'active', label: intl.formatMessage({ id: 'cleanup_manager.user_cleanup.filter_active' }) },
             { value: 'deactivated', label: intl.formatMessage({ id: 'cleanup_manager.user_cleanup.filter_deactivated' }) },
           ]}
         />
-        <Switch checked={showBots} onChange={(e) => setShowBots(e.target.checked)} children={intl.formatMessage({ id: 'cleanup_manager.user_cleanup.button.show_bots' })} />
+        <Switch checked={showBots} onChange={(e) => {
+          setShowBots(e.target.checked);
+          setPage(0);
+        }} children={intl.formatMessage({ id: 'cleanup_manager.user_cleanup.button.show_bots' })} />
         <Button emphasis="Secondary" onClick={loadUsers} disabled={loading}>
           <FormattedMessage id="cleanup_manager.common.refresh" defaultMessage="Refresh" />
         </Button>
@@ -178,60 +195,94 @@ export function UserCleanupTab({ userDeletionEnabled, showToast }: UserCleanupTa
 
       {loading && <Spinner />}
 
-      <table className="CleanupManager-UserCleanup__table">
-        <thead>
-          <tr>
-            <th style={{ width: 40 }}>
-              <Checkbox
-                checked={selectedUserIds.size === paginated.length && paginated.length > 0}
-                onChange={toggleSelectAll}
-                aria-label="Select all"
-              />
-            </th>
-            <th>User</th>
-            <th>Username</th>
-            <th>Email</th>
-            <th>State</th>
-            <th>Roles</th>
-            <th>Last Activity</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {paginated.map((u) => (
-            <tr key={u.id} className={`CleanupManager-UserCleanup__row ${isSelected(u.id) ? 'CleanupManager-UserCleanup__row--selected' : ''}`}>
-              <td>
-                <Checkbox
-                  checked={isSelected(u.id)}
-                  onChange={() => toggleSelect(u.id)}
-                  disabled={deleting.has(u.id)}
-                  aria-label={`Select ${u.username}`}
-                />
-              </td>
-              <td>{u.display_name}</td>
-              <td>{u.username}</td>
-              <td>{u.email}</td>
-              <td>
-                <span className="CleanupManager-UserCleanup__state-badge">{u.state}</span>
-              </td>
-              <td>{u.roles}</td>
-              <td>{new Date(u.last_activity_at).toLocaleDateString()}</td>
-              <td>
-                {userDeletionEnabled && !deleting.has(u.id) && (
-                  <Button destructive size="Small" onClick={() => handleDelete(u.id, u.username)}>
-                    <FormattedMessage id="cleanup_manager.user_cleanup.button.delete" defaultMessage="Delete" />
-                  </Button>
-                )}
-                {!userDeletionEnabled && (
-                  <Button emphasis="Secondary" disabled>
-                    <FormattedMessage id="cleanup_manager.user_cleanup.button.delete" defaultMessage="Delete" />
-                  </Button>
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      {filteredUsers.length === 0 && !loading && (
+        <div className="CleanupManager-UserCleanup__empty">
+          <p>
+            <FormattedMessage id="cleanup_manager.user_cleanup.empty" defaultMessage="No users found matching your filters." />
+          </p>
+        </div>
+      )}
+
+      {filteredUsers.length > 0 && (
+        <>
+          <table className="CleanupManager-UserCleanup__table">
+            <thead>
+              <tr>
+                <th style={{ width: 40 }}>
+                  <Checkbox
+                    checked={selectedUserIds.size === paginated.length && paginated.length > 0}
+                    onChange={toggleSelectAll}
+                    aria-label="Select all"
+                  />
+                </th>
+                <th>User</th>
+                <th>Username</th>
+                <th>Email</th>
+                <th>State</th>
+                <th>Roles</th>
+                <th>Last Activity</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {paginated.map((u) => (
+                <tr key={u.id} className={`CleanupManager-UserCleanup__row ${isSelected(u.id) ? 'CleanupManager-UserCleanup__row--selected' : ''}`}>
+                  <td>
+                    <Checkbox
+                      checked={isSelected(u.id)}
+                      onChange={() => toggleSelect(u.id)}
+                      disabled={deleting.has(u.id)}
+                      aria-label={`Select ${u.username}`}
+                    />
+                  </td>
+                  <td>{u.display_name}</td>
+                  <td>{u.username}</td>
+                  <td>{u.email}</td>
+                  <td>
+                    <span className="CleanupManager-UserCleanup__state-badge">{u.state}</span>
+                  </td>
+                  <td>{u.roles}</td>
+                  <td>{new Date(u.last_activity_at).toLocaleDateString()}</td>
+                  <td>
+                    {userDeletionEnabled && !deleting.has(u.id) && (
+                      <Button destructive size="Small" onClick={() => handleDelete(u.id, u.username)}>
+                        <FormattedMessage id="cleanup_manager.user_cleanup.button.delete" defaultMessage="Delete" />
+                      </Button>
+                    )}
+                    {!userDeletionEnabled && (
+                      <Button emphasis="Secondary" disabled>
+                        <FormattedMessage id="cleanup_manager.user_cleanup.button.delete" defaultMessage="Delete" />
+                      </Button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+
+          <div className="CleanupManager-UserCleanup__pagination">
+            <Button
+              emphasis="Secondary"
+              size="Small"
+              onClick={() => goToPage(page - 1)}
+              disabled={page === 0}
+            >
+              <FormattedMessage id="cleanup_manager.common.prev" defaultMessage="Prev" />
+            </Button>
+            <span className="CleanupManager-UserCleanup__pagination-info">
+              {page + 1} of {totalPages}
+            </span>
+            <Button
+              emphasis="Secondary"
+              size="Small"
+              onClick={() => goToPage(page + 1)}
+              disabled={page >= totalPages - 1}
+            >
+              <FormattedMessage id="cleanup_manager.common.next" defaultMessage="Next" />
+            </Button>
+          </div>
+        </>
+      )}
 
       {selectedUserIds.size > 0 && userDeletionEnabled && (
         <div className="CleanupManager-UserCleanup__bulk-actions">
@@ -250,6 +301,7 @@ export function UserCleanupTab({ userDeletionEnabled, showToast }: UserCleanupTa
                 <th>User</th>
                 <th>Status</th>
                 <th>Reason</th>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -258,6 +310,11 @@ export function UserCleanupTab({ userDeletionEnabled, showToast }: UserCleanupTa
                   <td>{r.username || r.user_id}</td>
                   <td>{r.status}</td>
                   <td>{r.reason || '-'}</td>
+                  <td>
+                    <Button emphasis="Secondary" size="Small" onClick={() => setResults((prev) => prev.filter((x) => x.user_id !== r.user_id))}>
+                      <FormattedMessage id="cleanup_manager.common.dismiss" defaultMessage="Dismiss" />
+                    </Button>
+                  </td>
                 </tr>
               ))}
             </tbody>

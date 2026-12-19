@@ -33,7 +33,7 @@ interface ChannelCleanupTabProps {
   showToast: (message: string, type: 'success' | 'error') => void;
 }
 
-type DeleteResult = { channel_id: string; status: 'deleted' | 'failed' | 'skipped'; reason: string };
+type DeleteResult = { channel_id: string; channel_name?: string; status: 'deleted' | 'failed' | 'skipped'; reason: string };
 
 export function ChannelCleanupTab({ channelDeletionEnabled, showToast }: ChannelCleanupTabProps) {
   const intl = useIntl();
@@ -43,6 +43,7 @@ export function ChannelCleanupTab({ channelDeletionEnabled, showToast }: Channel
   const [filterCategory, setFilterCategory] = useState<string>('');
   const [filterType, setFilterType] = useState<string>('');
   const [perPage] = useState(50);
+  const [page, setPage] = useState(0);
   const [selectedChannelIds, setSelectedChannelIds] = useState<Set<string>>(new Set());
   const [deleting, setDeleting] = useState<Set<string>>(new Set());
   const [results, setResults] = useState<DeleteResult[]>([]);
@@ -58,6 +59,7 @@ export function ChannelCleanupTab({ channelDeletionEnabled, showToast }: Channel
       const response = await classifyChannels([]);
       const allChannels = response.channels || [];
       setChannels(allChannels);
+      setPage(0);
     } catch (err: any) {
       setError(err.message || 'Failed to load channels');
     } finally {
@@ -82,7 +84,7 @@ export function ChannelCleanupTab({ channelDeletionEnabled, showToast }: Channel
     return true;
   });
 
-  const page = 0;
+  const totalPages = Math.ceil(filteredChannels.length / perPage) || 1;
   const paginated = filteredChannels.slice(page * perPage, (page + 1) * perPage);
 
   const isSelected = (id: string) => selectedChannelIds.has(id);
@@ -99,11 +101,17 @@ export function ChannelCleanupTab({ channelDeletionEnabled, showToast }: Channel
   };
 
   const toggleSelectAll = () => {
-    if (selectedChannelIds.size === paginated.length) {
+    if (selectedChannelIds.size === paginated.length && paginated.length > 0) {
       setSelectedChannelIds(new Set());
     } else {
       setSelectedChannelIds(new Set(paginated.map((ch) => ch.id)));
     }
+  };
+
+  const goToPage = (newPage: number) => {
+    if (newPage < 0 || newPage >= totalPages) return;
+    setPage(newPage);
+    setSelectedChannelIds(new Set());
   };
 
   const handleDelete = async (channelId: string) => {
@@ -121,7 +129,7 @@ export function ChannelCleanupTab({ channelDeletionEnabled, showToast }: Channel
       const response = await prepareChannelDelete([confirmChannelId]);
       const result = response.results?.[0];
       if (result?.operation_id) {
-        setResults((prev) => [...prev, { channel_id: confirmChannelId, status: 'skipped', reason: 'Pending verification' }]);
+        setResults((prev) => [...prev, { channel_id: confirmChannelId, channel_name: result.channel_name, status: 'skipped', reason: 'Pending verification' }]);
         showToast('Channel delete prepared. Perform delete in browser.', 'success');
       }
     } catch (err: any) {
@@ -144,7 +152,7 @@ export function ChannelCleanupTab({ channelDeletionEnabled, showToast }: Channel
     try {
       const response = await prepareChannelDelete(ids);
       const results = response.results || [];
-      const mapped = results.map((r: any) => ({ channel_id: r.channel_id, status: (r.error ? 'failed' : 'skipped') as 'deleted' | 'failed' | 'skipped', reason: r.error || '' }));
+      const mapped = results.map((r: any) => ({ channel_id: r.channel_id, channel_name: r.channel_name, status: (r.error ? 'failed' : 'skipped') as 'deleted' | 'failed' | 'skipped', reason: r.error || '' }));
       setResults((prev) => [...prev, ...mapped]);
       showToast(`Prepared ${results.length} channels for deletion`, 'success');
       setSelectedChannelIds(new Set());
@@ -165,7 +173,10 @@ export function ChannelCleanupTab({ channelDeletionEnabled, showToast }: Channel
         <SearchInput
           label={intl.formatMessage({ id: 'cleanup_manager.channel_cleanup.search' })}
           value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
+          onChange={(e) => {
+            setSearchTerm(e.target.value);
+            setPage(0);
+          }}
         />
       </div>
 
@@ -173,13 +184,19 @@ export function ChannelCleanupTab({ channelDeletionEnabled, showToast }: Channel
         <Select
           placeholder={intl.formatMessage({ id: 'cleanup_manager.channel_cleanup.filter_category' })}
           value={filterCategory}
-          onChange={(val) => setFilterCategory(val || '')}
+          onChange={(val) => {
+            setFilterCategory(val || '');
+            setPage(0);
+          }}
           options={CATEGORIES.map((c) => ({ value: c.value, label: intl.formatMessage({ id: c.label }) }))}
         />
         <Select
           placeholder={intl.formatMessage({ id: 'cleanup_manager.channel_cleanup.filter_type' })}
           value={filterType}
-          onChange={(val) => setFilterType(val || '')}
+          onChange={(val) => {
+            setFilterType(val || '');
+            setPage(0);
+          }}
           options={TYPES.map((t) => ({ value: t.value, label: t.label }))}
         />
         <Button emphasis="Secondary" onClick={loadChannels} disabled={loading}>
@@ -189,65 +206,99 @@ export function ChannelCleanupTab({ channelDeletionEnabled, showToast }: Channel
 
       {loading && <Spinner />}
 
-      <table className="CleanupManager-ChannelCleanup__table">
-        <thead>
-          <tr>
-            <th style={{ width: 40 }}>
-              <Checkbox
-                checked={selectedChannelIds.size === paginated.length && paginated.length > 0}
-                onChange={toggleSelectAll}
-                aria-label="Select all"
-              />
-            </th>
-            <th>Channel</th>
-            <th>Type</th>
-            <th>Category</th>
-            <th>Members</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {paginated.map((ch) => {
-            const categoryInfo = CATEGORIES.find((c) => c.value === ch.category);
-            const isDM = ch.type === 'D' || ch.type === 'G';
-            return (
-              <tr key={ch.id} className={`CleanupManager-ChannelCleanup__row ${isSelected(ch.id) ? 'CleanupManager-ChannelCleanup__row--selected' : ''}`}>
-                <td>
+      {filteredChannels.length === 0 && !loading && (
+        <div className="CleanupManager-ChannelCleanup__empty">
+          <p>
+            <FormattedMessage id="cleanup_manager.channel_cleanup.empty" defaultMessage="No channels found matching your filters." />
+          </p>
+        </div>
+      )}
+
+      {filteredChannels.length > 0 && (
+        <>
+          <table className="CleanupManager-ChannelCleanup__table">
+            <thead>
+              <tr>
+                <th style={{ width: 40 }}>
                   <Checkbox
-                    checked={isSelected(ch.id)}
-                    onChange={() => toggleSelect(ch.id)}
-                    disabled={isDM || deleting.has(ch.id)}
-                    aria-label={`Select ${ch.display_name}`}
+                    checked={selectedChannelIds.size === paginated.length && paginated.length > 0}
+                    onChange={toggleSelectAll}
+                    aria-label="Select all"
                   />
-                </td>
-                <td>
-                  <div className="CleanupManager-ChannelCleanup__channel-name">{ch.display_name}</div>
-                  <div className="CleanupManager-ChannelCleanup__channel-meta">{ch.name}</div>
-                </td>
-                <td>
-                  <span className="CleanupManager-ChannelCleanup__type-badge">{ch.type}</span>
-                </td>
-                <td>
-                  <span className="CleanupManager-ChannelCleanup__category-badge">{categoryInfo ? intl.formatMessage({ id: categoryInfo.label }) : ch.category}</span>
-                </td>
-                <td>{ch.member_count}</td>
-                <td>
-                  {!isDM && channelDeletionEnabled && !deleting.has(ch.id) && (
-                    <Button destructive size="Small" onClick={() => handleDelete(ch.id)}>
-                      <FormattedMessage id="cleanup_manager.channel_cleanup.button.delete" defaultMessage="Delete" />
-                    </Button>
-                  )}
-                  {!isDM && !channelDeletionEnabled && (
-                    <Button emphasis="Secondary" disabled>
-                      <FormattedMessage id="cleanup_manager.channel_cleanup.button.delete" defaultMessage="Delete" />
-                    </Button>
-                  )}
-                </td>
+                </th>
+                <th>Channel</th>
+                <th>Type</th>
+                <th>Category</th>
+                <th>Members</th>
+                <th>Actions</th>
               </tr>
-            );
-          })}
-        </tbody>
-      </table>
+            </thead>
+            <tbody>
+              {paginated.map((ch) => {
+                const categoryInfo = CATEGORIES.find((c) => c.value === ch.category);
+                const isDM = ch.type === 'D' || ch.type === 'G';
+                return (
+                  <tr key={ch.id} className={`CleanupManager-ChannelCleanup__row ${isSelected(ch.id) ? 'CleanupManager-ChannelCleanup__row--selected' : ''}`}>
+                    <td>
+                      <Checkbox
+                        checked={isSelected(ch.id)}
+                        onChange={() => toggleSelect(ch.id)}
+                        disabled={isDM || deleting.has(ch.id)}
+                        aria-label={`Select ${ch.display_name}`}
+                      />
+                    </td>
+                    <td>
+                      <div className="CleanupManager-ChannelCleanup__channel-name">{ch.display_name}</div>
+                      <div className="CleanupManager-ChannelCleanup__channel-meta">{ch.name}</div>
+                    </td>
+                    <td>
+                      <span className="CleanupManager-ChannelCleanup__type-badge">{ch.type}</span>
+                    </td>
+                    <td>
+                      <span className="CleanupManager-ChannelCleanup__category-badge">{categoryInfo ? intl.formatMessage({ id: categoryInfo.label }) : ch.category}</span>
+                    </td>
+                    <td>{ch.member_count}</td>
+                    <td>
+                      {!isDM && channelDeletionEnabled && !deleting.has(ch.id) && (
+                        <Button destructive size="Small" onClick={() => handleDelete(ch.id)}>
+                          <FormattedMessage id="cleanup_manager.channel_cleanup.button.delete" defaultMessage="Delete" />
+                        </Button>
+                      )}
+                      {!isDM && !channelDeletionEnabled && (
+                        <Button emphasis="Secondary" disabled>
+                          <FormattedMessage id="cleanup_manager.channel_cleanup.button.delete" defaultMessage="Delete" />
+                        </Button>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+
+          <div className="CleanupManager-ChannelCleanup__pagination">
+            <Button
+              emphasis="Secondary"
+              size="Small"
+              onClick={() => goToPage(page - 1)}
+              disabled={page === 0}
+            >
+              <FormattedMessage id="cleanup_manager.common.prev" defaultMessage="Prev" />
+            </Button>
+            <span className="CleanupManager-ChannelCleanup__pagination-info">
+              {page + 1} of {totalPages}
+            </span>
+            <Button
+              emphasis="Secondary"
+              size="Small"
+              onClick={() => goToPage(page + 1)}
+              disabled={page >= totalPages - 1}
+            >
+              <FormattedMessage id="cleanup_manager.common.next" defaultMessage="Next" />
+            </Button>
+          </div>
+        </>
+      )}
 
       {selectedChannelIds.size > 0 && channelDeletionEnabled && (
         <div className="CleanupManager-ChannelCleanup__bulk-actions">
@@ -266,14 +317,20 @@ export function ChannelCleanupTab({ channelDeletionEnabled, showToast }: Channel
                 <th>Channel</th>
                 <th>Status</th>
                 <th>Reason</th>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody>
               {results.map((r) => (
                 <tr key={r.channel_id}>
-                  <td>{r.channel_id}</td>
+                  <td>{r.channel_name || r.channel_id}</td>
                   <td>{r.status}</td>
                   <td>{r.reason}</td>
+                  <td>
+                    <Button emphasis="Secondary" size="Small" onClick={() => setResults((prev) => prev.filter((x) => x.channel_id !== r.channel_id))}>
+                      <FormattedMessage id="cleanup_manager.common.dismiss" defaultMessage="Dismiss" />
+                    </Button>
+                  </td>
                 </tr>
               ))}
             </tbody>

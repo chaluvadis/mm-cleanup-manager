@@ -24,6 +24,7 @@
   "cleanup_manager.channel_cleanup.category.associated_with_inactive_user": "Associated with Inactive User",
   "cleanup_manager.channel_cleanup.button.delete": "Delete Permanently",
   "cleanup_manager.channel_cleanup.button.delete_bulk": "Delete Selected Permanently",
+  "cleanup_manager.channel_cleanup.empty": "No channels found matching your filters.",
   "cleanup_manager.channel_cleanup.dialog.title": "Delete Channel",
   "cleanup_manager.channel_cleanup.dialog.confirm": "Type DELETE to confirm",
   "cleanup_manager.channel_cleanup.dialog.danger": "Delete Permanently",
@@ -41,6 +42,7 @@
   "cleanup_manager.user_cleanup.dialog.confirm": "Type DELETE to confirm",
   "cleanup_manager.user_cleanup.dialog.danger": "Delete Permanently",
   "cleanup_manager.user_cleanup.dialog.warning": "Permanent deletion is irreversible and removes the user's posts, files, reactions, memberships, sessions, tokens, webhooks, and slash commands. Direct and group message channels and other people's replies remain.",
+  "cleanup_manager.user_cleanup.empty": "No users found matching your filters.",
   "cleanup_manager.user_attributes.title": "User Attributes",
   "cleanup_manager.user_attributes.field.name": "Name",
   "cleanup_manager.user_attributes.field.description": "Description",
@@ -77,5 +79,8 @@
   "cleanup_manager.common.loading": "Loading...",
   "cleanup_manager.common.error": "Error",
   "cleanup_manager.common.success": "Success",
-  "cleanup_manager.common.confirm": "Confirm"
+  "cleanup_manager.common.confirm": "Confirm",
+  "cleanup_manager.common.prev": "Prev",
+  "cleanup_manager.common.next": "Next",
+  "cleanup_manager.common.dismiss": "Dismiss"
 }

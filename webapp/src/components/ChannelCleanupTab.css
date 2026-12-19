@@ -79,3 +79,21 @@
   background-color: var(--background-side);
   color: var(--body-secondary);
 }
+
+.CleanupManager-ChannelCleanup__pagination {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-s);
+  margin-top: var(--spacing-m);
+}
+
+.CleanupManager-ChannelCleanup__pagination-info {
+  font-size: var(--font-size-100);
+  color: var(--body-secondary);
+}
+
+.CleanupManager-ChannelCleanup__empty {
+  padding: var(--spacing-l);
+  text-align: center;
+  color: var(--body-secondary);
+}

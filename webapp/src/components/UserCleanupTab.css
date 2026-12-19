@@ -76,3 +76,21 @@
   gap: var(--spacing-s);
   margin-top: var(--spacing-m);
 }
+
+.CleanupManager-UserCleanup__pagination {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-s);
+  margin-top: var(--spacing-m);
+}
+
+.CleanupManager-UserCleanup__pagination-info {
+  font-size: var(--font-size-100);
+  color: var(--body-secondary);
+}
+
+.CleanupManager-UserCleanup__empty {
+  padding: var(--spacing-l);
+  text-align: center;
+  color: var(--body-secondary);
+}
