@@ -33,6 +33,14 @@
   color: var(--body-secondary);
 }
 
+.CleanupManager-CardSection {
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-m);
+  background: var(--center-channel-bg);
+  margin-bottom: var(--spacing-l);
+  padding: var(--spacing-m);
+}
+
 .CleanupManager-BadgeAutomation__condition-badge {
   display: inline-block;
   padding: 2px 8px;

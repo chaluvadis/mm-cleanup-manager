@@ -62,7 +62,7 @@ export function SettingsTab({ showToast }: SettingsTabProps) {
 
       {error && <div className="CleanupManager-Settings__error">{error}</div>}
 
-      <div className="CleanupManager-Settings__form">
+      <div className="CleanupManager-Settings__form CleanupManager-CardSection">
         <div className="CleanupManager-Settings__field">
           <label>
             <FormattedMessage id="cleanup_manager.settings.default_page_size" defaultMessage="Default Page Size" />

@@ -170,7 +170,7 @@ export function ChannelCleanupTab({ channelDeletionEnabled, showToast }: Channel
 
       {error && <ErrorMessage message={error} />}
 
-      <div className="CleanupManager-ChannelCleanup__search">
+      <div className="CleanupManager-ChannelCleanup__search CleanupManager-CardSection">
         <SearchInput
           label={intl.formatMessage({ id: 'cleanup_manager.channel_cleanup.search' })}
           value={searchTerm}
@@ -181,7 +181,7 @@ export function ChannelCleanupTab({ channelDeletionEnabled, showToast }: Channel
         />
       </div>
 
-      <div className="CleanupManager-ChannelCleanup__filters">
+      <div className="CleanupManager-ChannelCleanup__filters CleanupManager-CardSection">
         <Select
           placeholder={intl.formatMessage({ id: 'cleanup_manager.channel_cleanup.filter_category' })}
           value={filterCategory}
@@ -216,7 +216,7 @@ export function ChannelCleanupTab({ channelDeletionEnabled, showToast }: Channel
       )}
 
       {filteredChannels.length > 0 && (
-        <>
+        <div className="CleanupManager-CardSection">
           <table className="CleanupManager-ChannelCleanup__table">
             <thead>
               <tr>
@@ -298,11 +298,11 @@ export function ChannelCleanupTab({ channelDeletionEnabled, showToast }: Channel
               <FormattedMessage id="cleanup_manager.common.next" defaultMessage="Next" />
             </Button>
           </div>
-        </>
+        </div>
       )}
 
       {selectedChannelIds.size > 0 && channelDeletionEnabled && (
-        <div className="CleanupManager-ChannelCleanup__bulk-actions">
+        <div className="CleanupManager-ChannelCleanup__bulk-actions CleanupManager-CardSection">
           <Button destructive onClick={handleBulkDelete} disabled={selectedChannelIds.size === 0}>
             {intl.formatMessage({ id: 'cleanup_manager.channel_cleanup.button.delete_bulk' })} ({selectedChannelIds.size})
           </Button>
@@ -310,7 +310,7 @@ export function ChannelCleanupTab({ channelDeletionEnabled, showToast }: Channel
       )}
 
       {results.length > 0 && (
-        <div className="CleanupManager-ChannelCleanup__results">
+        <div className="CleanupManager-ChannelCleanup__results CleanupManager-CardSection">
           <h3>Results</h3>
           <table className="CleanupManager-ChannelCleanup__results-table">
             <thead>

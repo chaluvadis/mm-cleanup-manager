@@ -157,7 +157,7 @@ export function UserAttributesTab({ showToast }: UserAttributesTabProps) {
 
       <div className="CleanupManager-UserAttributes__section">
         <h3>Fields</h3>
-        <div className="CleanupManager-UserAttributes__field-form">
+        <div className="CleanupManager-UserAttributes__field-form CleanupManager-CardSection">
           <TextInput
             label="Name"
             value={newFieldName}
@@ -223,7 +223,7 @@ export function UserAttributesTab({ showToast }: UserAttributesTabProps) {
 
       <div className="CleanupManager-UserAttributes__section">
         <h3>Edit User Attributes</h3>
-        <div className="CleanupManager-UserAttributes__user-picker">
+        <div className="CleanupManager-UserAttributes__user-picker CleanupManager-CardSection">
           <SearchInput
             ref={searchInputRef}
             label="User"
@@ -283,7 +283,7 @@ export function UserAttributesTab({ showToast }: UserAttributesTabProps) {
         {attrLoading && <Spinner />}
 
         {selectedUserId && (
-          <div className="CleanupManager-UserAttributes__editor">
+          <div className="CleanupManager-UserAttributes__editor CleanupManager-CardSection">
             <table className="CleanupManager-UserAttributes__table">
               <thead>
                 <tr>

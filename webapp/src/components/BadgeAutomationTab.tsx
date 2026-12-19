@@ -147,7 +147,7 @@ export function BadgeAutomationTab({ showToast }: BadgeAutomationTabProps) {
         </div>
       )}
 
-      <div className="CleanupManager-BadgeAutomation__create">
+      <div className="CleanupManager-BadgeAutomation__create CleanupManager-CardSection">
         <TextInput
           label="Rule Name"
           value={newName}
@@ -222,7 +222,8 @@ export function BadgeAutomationTab({ showToast }: BadgeAutomationTabProps) {
       )}
 
       {rules.length > 0 && (
-        <table className="CleanupManager-BadgeAutomation__table">
+        <div className="CleanupManager-CardSection">
+          <table className="CleanupManager-BadgeAutomation__table">
           <thead>
             <tr>
               <th>Rule</th>
@@ -261,6 +262,7 @@ export function BadgeAutomationTab({ showToast }: BadgeAutomationTabProps) {
             ))}
           </tbody>
         </table>
+        </div>
       )}
     </div>
   );

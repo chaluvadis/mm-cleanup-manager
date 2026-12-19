@@ -38,6 +38,14 @@
   color: var(--body-secondary);
 }
 
+.CleanupManager-CardSection {
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-m);
+  background: var(--center-channel-bg);
+  margin-bottom: var(--spacing-l);
+  padding: var(--spacing-m);
+}
+
 .CleanupManager-UserAttributes__error {
   color: var(--error-text);
   margin-bottom: var(--spacing-m);
