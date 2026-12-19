@@ -260,9 +260,9 @@ export function ChannelCleanupTab({ channelDeletionEnabled, showToast }: Channel
                     </td>
                     <td>{ch.member_count}</td>
                     <td>
-                      {!isDM && channelDeletionEnabled && !deleting.has(ch.id) && (
-                        <Button destructive size="Small" onClick={() => handleDelete(ch.id)}>
-                          <FormattedMessage id="cleanup_manager.channel_cleanup.button.delete" defaultMessage="Delete" />
+                      {!isDM && channelDeletionEnabled && (
+                        <Button destructive size="Small" onClick={() => handleDelete(ch.id)} disabled={deleting.has(ch.id)}>
+                          {deleting.has(ch.id) ? 'Deleting...' : <FormattedMessage id="cleanup_manager.channel_cleanup.button.delete" defaultMessage="Delete" />}
                         </Button>
                       )}
                       {!isDM && !channelDeletionEnabled && (

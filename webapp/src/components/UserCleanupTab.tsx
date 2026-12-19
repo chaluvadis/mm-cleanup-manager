@@ -244,12 +244,12 @@ export function UserCleanupTab({ userDeletionEnabled, showToast }: UserCleanupTa
                   </td>
                   <td>{u.roles}</td>
                   <td>{new Date(u.last_activity_at).toLocaleDateString()}</td>
-                  <td>
-                    {userDeletionEnabled && !deleting.has(u.id) && (
-                      <Button destructive size="Small" onClick={() => handleDelete(u.id, u.username)}>
-                        <FormattedMessage id="cleanup_manager.user_cleanup.button.delete" defaultMessage="Delete" />
-                      </Button>
-                    )}
+                    <td>
+                      {userDeletionEnabled && (
+                        <Button destructive size="Small" onClick={() => handleDelete(u.id, u.username)} disabled={deleting.has(u.id)}>
+                          {deleting.has(u.id) ? 'Deleting...' : <FormattedMessage id="cleanup_manager.user_cleanup.button.delete" defaultMessage="Delete" />}
+                        </Button>
+                      )}
                     {!userDeletionEnabled && (
                       <Button emphasis="Secondary" disabled>
                         <FormattedMessage id="cleanup_manager.user_cleanup.button.delete" defaultMessage="Delete" />
