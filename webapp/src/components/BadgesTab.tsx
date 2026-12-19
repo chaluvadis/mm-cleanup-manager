@@ -22,6 +22,13 @@ interface BadgesTabProps {
   showToast: (message: string, type: 'success' | 'error') => void;
 }
 
+interface DraftBadge {
+  name: string;
+  color: string;
+  description: string;
+  enabled: boolean;
+}
+
 export function BadgesTab({ showToast }: BadgesTabProps) {
   const [badges, setBadges] = useState<Badge[]>([]);
   const [loading, setLoading] = useState(false);
@@ -30,6 +37,9 @@ export function BadgesTab({ showToast }: BadgesTabProps) {
   const [newColor, setNewColor] = useState('#0078d4');
   const [newDesc, setNewDesc] = useState('');
   const [newEnabled, setNewEnabled] = useState(true);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [drafts, setDrafts] = useState<Record<string, DraftBadge>>({});
+  const [saving, setSaving] = useState<Set<string>>(new Set());
 
   const loadBadges = useCallback(async () => {
     setLoading(true);
@@ -48,6 +58,63 @@ export function BadgesTab({ showToast }: BadgesTabProps) {
     loadBadges();
   }, [loadBadges]);
 
+  const startEdit = (badge: Badge) => {
+    setEditingId(badge.id);
+    setDrafts((prev) => ({
+      ...prev,
+      [badge.id]: {
+        name: badge.name,
+        color: badge.color,
+        description: badge.description,
+        enabled: badge.enabled,
+      },
+    }));
+  };
+
+  const cancelEdit = (id: string) => {
+    setDrafts((prev) => {
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
+    if (editingId === id) {
+      setEditingId(null);
+    }
+  };
+
+  const handleDraftChange = (id: string, field: keyof DraftBadge, value: unknown) => {
+    setDrafts((prev) => ({
+      ...prev,
+      [id]: { ...prev[id], [field]: value as any },
+    }));
+  };
+
+  const handleSaveBadge = async (badge: Badge) => {
+    const draft = drafts[badge.id];
+    if (!draft) return;
+
+    setSaving((prev) => new Set([...prev, badge.id]));
+    try {
+      await updateBadge(badge.id, {
+        name: draft.name,
+        color: draft.color,
+        description: draft.description,
+        enabled: draft.enabled,
+      });
+      cancelEdit(badge.id);
+      await loadBadges();
+      showToast('Badge updated', 'success');
+    } catch (err: any) {
+      setError(err.message || 'Failed to update badge');
+    } finally {
+      setSaving((prev) => {
+        const next = new Set(prev);
+        next.delete(badge.id);
+        return next;
+      });
+    }
+  };
+
   const handleCreateBadge = async () => {
     if (!newName) return;
     try {
@@ -63,16 +130,6 @@ export function BadgesTab({ showToast }: BadgesTabProps) {
     }
   };
 
-  const handleUpdateBadge = async (badge: Badge, field: keyof Badge, value: unknown) => {
-    try {
-      await updateBadge(badge.id, { ...badge, [field]: value } as any);
-      await loadBadges();
-      showToast('Badge updated', 'success');
-    } catch (err: any) {
-      setError(err.message || 'Failed to update badge');
-    }
-  };
-
   const handleDeleteBadge = async (id: string) => {
     try {
       await deleteBadge(id);
@@ -81,13 +138,23 @@ export function BadgesTab({ showToast }: BadgesTabProps) {
     } catch (err: any) {
       setError(err.message || 'Failed to delete badge');
     }
-  };  return (
+  };
+
+  return (
     <div className="CleanupManager-Badges">
       <h2 className="CleanupManager-Badges__title">
         <FormattedMessage id="cleanup_manager.badges.title" defaultMessage="Badges" />
       </h2>
 
       {error && <ErrorMessage message={error} />}
+
+      {badges.length === 0 && !loading && (
+        <div className="CleanupManager-Badges__empty">
+          <p>
+            <FormattedMessage id="cleanup_manager.badges.empty" defaultMessage="No badges found. Create your first badge below." />
+          </p>
+        </div>
+      )}
 
       <div className="CleanupManager-Badges__create">
         <TextInput
@@ -124,34 +191,70 @@ export function BadgesTab({ showToast }: BadgesTabProps) {
           </tr>
         </thead>
         <tbody>
-          {badges.map((badge) => (
-            <tr key={badge.id}>
-              <td>
-                <TextInput
-                  value={badge.name}
-                  onChange={(e) => handleUpdateBadge(badge, 'name', e.target.value)}
-                />
-              </td>
-              <td>
-                <div className="CleanupManager-Badges__color-swatch" style={{ backgroundColor: badge.color }} />
-                <TextInput value={badge.color} onChange={(e) => handleUpdateBadge(badge, 'color', e.target.value)} />
-              </td>
-              <td>
-                <TextInput
-                  value={badge.description}
-                  onChange={(e) => handleUpdateBadge(badge, 'description', e.target.value)}
-                />
-              </td>
-              <td>
-                <Switch checked={badge.enabled} onChange={(e) => handleUpdateBadge(badge, 'enabled', e.target.checked)} children="Enabled" />
-              </td>
-              <td>
-                <Button destructive size="Small" onClick={() => handleDeleteBadge(badge.id)}>
-                  <FormattedMessage id="cleanup_manager.common.delete" defaultMessage="Delete" />
-                </Button>
-              </td>
-            </tr>
-          ))}
+          {badges.map((badge) => {
+            const isEditing = editingId === badge.id;
+            const draft = drafts[badge.id];
+            return (
+              <tr key={badge.id} className={`CleanupManager-Badges__row ${isEditing ? 'CleanupManager-Badges__row--editing' : ''}`}>
+                {isEditing && draft ? (
+                  <>
+                    <td>
+                      <TextInput
+                        value={draft.name}
+                        onChange={(e) => handleDraftChange(badge.id, 'name', e.target.value)}
+                        maxLength={24}
+                      />
+                    </td>
+                    <td>
+                      <div className="CleanupManager-Badges__color-picker">
+                        <input type="color" value={draft.color} onChange={(e) => handleDraftChange(badge.id, 'color', e.target.value)} />
+                        <TextInput value={draft.color} onChange={(e) => handleDraftChange(badge.id, 'color', e.target.value)} />
+                      </div>
+                    </td>
+                    <td>
+                      <TextArea
+                        value={draft.description}
+                        onChange={(e) => handleDraftChange(badge.id, 'description', e.target.value)}
+                      />
+                    </td>
+                    <td>
+                      <Switch checked={draft.enabled} onChange={(e) => handleDraftChange(badge.id, 'enabled', e.target.checked)} children="Enabled" />
+                    </td>
+                    <td>
+                      <div className="CleanupManager-Badges__row-actions">
+                        <Button emphasis="Primary" size="Small" onClick={() => handleSaveBadge(badge)} disabled={saving.has(badge.id) || loading}>
+                          <FormattedMessage id="cleanup_manager.common.save" defaultMessage="Save" />
+                        </Button>
+                        <Button emphasis="Secondary" size="Small" onClick={() => cancelEdit(badge.id)}>
+                          <FormattedMessage id="cleanup_manager.common.cancel" defaultMessage="Cancel" />
+                        </Button>
+                      </div>
+                    </td>
+                  </>
+                ) : (
+                  <>
+                    <td>{badge.name}</td>
+                    <td>
+                      <div className="CleanupManager-Badges__color-swatch" style={{ backgroundColor: badge.color }} />
+                      {badge.color}
+                    </td>
+                    <td>{badge.description}</td>
+                    <td>{badge.enabled ? <FormattedMessage id="cleanup_manager.badges.enabled" defaultMessage="Enabled" /> : <FormattedMessage id="cleanup_manager.badges.disabled" defaultMessage="Disabled" />}</td>
+                    <td>
+                      <div className="CleanupManager-Badges__row-actions">
+                        <Button emphasis="Secondary" size="Small" onClick={() => startEdit(badge)} disabled={loading}>
+                          <FormattedMessage id="cleanup_manager.common.edit" defaultMessage="Edit" />
+                        </Button>
+                        <Button destructive size="Small" onClick={() => handleDeleteBadge(badge.id)} disabled={loading}>
+                          <FormattedMessage id="cleanup_manager.common.delete" defaultMessage="Delete" />
+                        </Button>
+                      </div>
+                    </td>
+                  </>
+                )}
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>

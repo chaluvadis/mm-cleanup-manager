@@ -35,3 +35,18 @@
   text-align: left;
   border-bottom: 1px solid var(--border-color);
 }
+
+.CleanupManager-Badges__row--editing {
+  background-color: var(--background-side);
+}
+
+.CleanupManager-Badges__row-actions {
+  display: flex;
+  gap: var(--spacing-xs);
+}
+
+.CleanupManager-Badges__empty {
+  padding: var(--spacing-l);
+  text-align: center;
+  color: var(--body-secondary);
+}

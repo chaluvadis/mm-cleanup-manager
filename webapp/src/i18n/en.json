@@ -52,6 +52,7 @@
   "cleanup_manager.user_attributes.button.create": "Create Field",
   "cleanup_manager.badges.title": "Badges",
   "cleanup_manager.badges.button.create": "Create Badge",
+  "cleanup_manager.badges.empty": "No badges found. Create your first badge below.",
   "cleanup_manager.badges.name": "Name",
   "cleanup_manager.badges.color": "Color",
   "cleanup_manager.badges.description": "Description",
