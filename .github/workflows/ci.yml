@@ -3,6 +3,7 @@ name: CI
 on:
   push:
     branches: [main]
+    tags: [v*]
   pull_request:
     branches: [main]
 
@@ -116,6 +117,9 @@ jobs:
         with:
           name: cleanup-manager-plugin
           path: dist
+
+      - name: Verify artifact exists
+        run: ls -la dist/cleanup-manager-1.0.0.tar.gz
 
       - name: Create GitHub release
         uses: softprops/action-gh-release@v2
